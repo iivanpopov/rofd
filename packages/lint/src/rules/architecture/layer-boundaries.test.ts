@@ -21,11 +21,11 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
     },
     {
       name: "modules imports common, api, assets, gen, and other modules",
-      filename: "/repo/src/modules/products/components/product-card/product-card.tsx",
+      filename: "/repo/src/app/_/modules/products/components/product-card/product-card.tsx",
       code: `
         import { cn } from '#common/lib/class-name'
         import type { Product } from '#api/products'
-        import { useCurrentUser } from '#modules/auth'
+        import { useCurrentUser } from '#app/_/modules/auth'
         import logo from '#assets/images/logo.svg'
         import type { GenDto } from '#gen/api/dto'
       `,
@@ -36,7 +36,7 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
       code: `
         import { Button } from '#common/components/button'
         import { productsQueryOptions } from '#api/products'
-        import { ProductCard } from '#modules/products'
+        import { ProductCard } from '#app/_/modules/products'
         import { overlays } from '#app/_/lib/overlays'
       `,
     },
@@ -47,7 +47,7 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
         import { initApi } from '#api/client'
         import { createQueryClient } from '#app/_/lib/query'
         import { routeTree } from '#gen/route-tree.gen'
-        import { getAuthToken } from '#modules/auth'
+        import { getAuthToken } from '#app/_/modules/auth'
       `,
     },
     {
@@ -58,6 +58,26 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
   ],
   invalid: [
     {
+      filename: "/repo/src/app/_/modules/cart/index.ts",
+      code: "import '../../../../router'",
+      errors: [{ messageId: "forbiddenLayerImport" }],
+    },
+    {
+      filename: "/repo/src/app/shop/_/modules/cart/index.ts",
+      code: "import '#app/shop/_/lib/navigation'",
+      errors: [{ messageId: "forbiddenLayerImport" }],
+    },
+    {
+      filename: "/repo/src/app/shop/_/modules/cart/index.ts",
+      code: "import '#app/_/components/shell'",
+      errors: [{ messageId: "forbiddenLayerImport" }],
+    },
+    {
+      filename: "/repo/src/app/shop/_/modules/cart/index.ts",
+      code: "import '#app/shop/index'",
+      errors: [{ messageId: "forbiddenLayerImport" }],
+    },
+    {
       name: "common cannot import api",
       filename: "/repo/src/common/lib/helper.ts",
       code: "import { apiClient } from '#api/client'",
@@ -66,7 +86,7 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
     {
       name: "common cannot import modules",
       filename: "/repo/src/common/components/button/button.tsx",
-      code: "import { ProductCard } from '#modules/products'",
+      code: "import { ProductCard } from '#app/_/modules/products'",
       errors: [{ messageId: "forbiddenLayerImport" }],
     },
     {
@@ -90,7 +110,7 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
     {
       name: "api cannot import modules",
       filename: "/repo/src/api/auth/me.ts",
-      code: "import { getAuthToken } from '#modules/auth'",
+      code: "import { getAuthToken } from '#app/_/modules/auth'",
       errors: [{ messageId: "forbiddenLayerImport" }],
     },
     {
@@ -101,7 +121,7 @@ ruleTester.run("layer-boundaries", layerBoundariesRule, {
     },
     {
       name: "modules cannot import app",
-      filename: "/repo/src/modules/products/components/product-card/product-card.tsx",
+      filename: "/repo/src/app/_/modules/products/components/product-card/product-card.tsx",
       code: "import { overlays } from '#app/_/lib/overlays'",
       errors: [{ messageId: "forbiddenLayerImport" }],
     },

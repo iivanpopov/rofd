@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
-import { sessionQueryOptions } from "#modules/auth"
+import { sessionQueryOptions } from "#app/_/modules/auth"
 
 const AuthorizedLayout = () => <Outlet />
 

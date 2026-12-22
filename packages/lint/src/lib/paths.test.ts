@@ -21,7 +21,7 @@ it("normalizePath converts Windows backslashes and collapses dots", () => {
   )
 })
 
-it("parseRofdPath identifies layers, gen, test, and entry file", () => {
+it("parseRofdPath identifies layers, gen, test, and files directly under src", () => {
   const appFile = parseRofdPath("/repo/examples/react/src/app/(catalog)/index.tsx")
   expect(appFile).toEqual({
     projectRoot: "/repo/examples/react",
@@ -29,7 +29,7 @@ it("parseRofdPath identifies layers, gen, test, and entry file", () => {
     layer: "app",
     layerSubpath: "(catalog)/index.tsx",
     segments: ["(catalog)", "index.tsx"],
-    isEntryFile: false,
+    isSrcRootFile: false,
   })
 
   const apiFile = parseRofdPath("/repo/src/api/products/$id.ts")
@@ -42,10 +42,23 @@ it("parseRofdPath identifies layers, gen, test, and entry file", () => {
   const testFile = parseRofdPath("/repo/test/browser/login.browser.ts")
   expect(testFile?.layer).toBe("test")
 
+  expect(parseRofdPath("/repo/src/bootstrap.ts")?.isSrcRootFile).toBe(true)
+  expect(parseRofdPath("/repo/src/runtime/router.tsx")?.isSrcRootFile).toBe(false)
+  expect(parseRofdPath("/repo/src/common/main.ts")?.isSrcRootFile).toBe(false)
+
   const mainFile = parseRofdPath("/repo/src/main.tsx")
   expect(mainFile?.layer).toBeNull()
-  expect(mainFile?.isEntryFile).toBe(true)
+  expect(mainFile?.isSrcRootFile).toBe(true)
 })
+
+it.each(["C:/repo/src/server.ts", "src/server.ts"])(
+  "preserves the project root of %s for relative app imports",
+  (filename) => {
+    const target = resolveImportPath(filename, "./app/_/lib/query")
+    expect(target.parsed?.projectRoot).toBe(parseRofdPath(filename)?.projectRoot)
+    expect(target.parsed?.relativePath).toBe("src/app/_/lib/query")
+  },
+)
 
 it("resolveImportPath resolves # aliases, relative paths, and external packages", () => {
   const importer = "/repo/src/app/(catalog)/_/components/catalog-grid/catalog-grid.tsx"
@@ -81,29 +94,29 @@ it("getInternalOwners extracts every _ owner prefix along a path", () => {
 })
 
 it("parseModuleReference handles root modules, nested submodules, and deep imports", () => {
-  const rootEntry = parseModuleReference(parseRofdPath("/repo/src/modules/products")!)
+  const rootEntry = parseModuleReference(parseRofdPath("/repo/src/app/_/modules/products")!)
   expect(rootEntry).toEqual({
-    moduleName: "products",
+    modulePath: "_/modules/products",
     submodulePath: [],
     innerSegments: [],
     isIndexEntry: true,
   })
 
   const deepImport = parseModuleReference(
-    parseRofdPath("/repo/src/modules/products/components/product-card")!,
+    parseRofdPath("/repo/src/app/_/modules/products/components/product-card")!,
   )
   expect(deepImport).toEqual({
-    moduleName: "products",
+    modulePath: "_/modules/products",
     submodulePath: [],
     innerSegments: ["components", "product-card"],
     isIndexEntry: false,
   })
 
   const submodule = parseModuleReference(
-    parseRofdPath("/repo/src/modules/cart/modules/receipt/index.ts")!,
+    parseRofdPath("/repo/src/app/_/modules/cart/modules/receipt/index.ts")!,
   )
   expect(submodule).toEqual({
-    moduleName: "cart",
+    modulePath: "_/modules/cart",
     submodulePath: ["receipt"],
     innerSegments: ["index.ts"],
     isIndexEntry: true,
@@ -166,4 +179,35 @@ it("findDeepSliceEntityTarget detects deep imports into multi-file slice entitie
     entityName: "product-form-modal",
     slice: "components",
   })
+})
+
+it.each(["test", "gen", "src", "src/app"])("keeps the route %s inside the app layer", (route) => {
+  const importer = `/work/test/site/src/app/${route}/index.tsx`
+  expect(parseRofdPath(importer)).toMatchObject({
+    layer: "app",
+    projectRoot: "/work/test/site",
+    layerSubpath: `${route}/index.tsx`,
+  })
+  expect(resolveImportPath(importer, "#app/test/_/lib/query").parsed?.layer).toBe("app")
+})
+
+it("locates the innermost slice in a nested component", () => {
+  const parsed = parseRofdPath(
+    "/repo/src/app/_/modules/cart/components/form/components/select/hooks/use-select.ts",
+  )!
+  expect(getNearestSliceContainer(parsed)).toMatchObject({
+    containerPath: "src/app/_/modules/cart/components/form/components/select",
+    sliceSegment: "hooks",
+    restSegments: ["use-select.ts"],
+  })
+})
+
+it("keeps modules routes distinct from the modules slice", () => {
+  expect(parseRofdPath("/repo/src/app/modules/index.tsx")?.layer).toBe("app")
+  const local = parseRofdPath("/repo/src/app/(shop)/checkout/_/modules/cart/lib/items.ts")!
+  expect(parseModuleReference(local)?.modulePath).toBe("(shop)/checkout/_/modules/cart")
+  expect(getInternalOwners(local)).toEqual(["src/app/(shop)/checkout"])
+  expect(getNearestSliceContainer(local)?.containerPath).toBe(
+    "src/app/(shop)/checkout/_/modules/cart",
+  )
 })

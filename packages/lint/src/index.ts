@@ -1,12 +1,12 @@
 import { definePlugin } from "vite-plus/lint/plugins"
 
+import { constantPlacementRule } from "./rules/architecture/constant-placement"
 import { filenameCaseRule } from "./rules/architecture/filename-case"
 import { importPathsRule } from "./rules/architecture/import-paths"
 import { internalVisibilityRule } from "./rules/architecture/internal-visibility"
 import { layerBoundariesRule } from "./rules/architecture/layer-boundaries"
 import { moduleBoundariesRule } from "./rules/architecture/module-boundaries"
 import { noBarrelFilesRule } from "./rules/architecture/no-barrel-files"
-import { noDefaultExportRule } from "./rules/architecture/no-default-export"
 import { routeIsolationRule } from "./rules/architecture/route-isolation"
 import { sliceStructureRule } from "./rules/architecture/slice-structure"
 import { componentPropsTypeRule } from "./rules/react/component-props-type"
@@ -18,9 +18,11 @@ import { noJsxTernaryRule } from "./rules/react/no-jsx-ternary"
 import { noReactDefaultImportRule } from "./rules/react/no-react-default-import"
 import { oneComponentPerFileRule } from "./rules/react/one-component-per-file"
 import { constEnumStyleRule } from "./rules/ts/const-enum-style"
+import { constantNamingRule } from "./rules/ts/constant-naming"
 import { explicitLengthCheckRule } from "./rules/ts/explicit-length-check"
 import { handlerNamingRule } from "./rules/ts/handler-naming"
 import { namingAbbreviationsRule } from "./rules/ts/naming-abbreviations"
+import { noDefaultExportRule } from "./rules/ts/no-default-export"
 import { noInlineTypeExportRule } from "./rules/ts/no-inline-type-export"
 import { noTsEnumRule } from "./rules/ts/no-ts-enum"
 import { onlyWhyCommentsRule } from "./rules/ts/only-why-comments"
@@ -36,14 +38,16 @@ export const rules = {
   "module-boundaries": moduleBoundariesRule,
   "route-isolation": routeIsolationRule,
   "import-paths": importPathsRule,
+  "constant-placement": constantPlacementRule,
   "slice-structure": sliceStructureRule,
   "no-barrel-files": noBarrelFilesRule,
-  "no-default-export": noDefaultExportRule,
   "filename-case": filenameCaseRule,
 
+  "no-default-export": noDefaultExportRule,
   "no-inline-type-export": noInlineTypeExportRule,
   "explicit-length-check": explicitLengthCheckRule,
   "no-ts-enum": noTsEnumRule,
+  "constant-naming": constantNamingRule,
   "const-enum-style": constEnumStyleRule,
   "handler-naming": handlerNamingRule,
   "naming-abbreviations": namingAbbreviationsRule,

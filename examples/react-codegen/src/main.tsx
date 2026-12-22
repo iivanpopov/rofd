@@ -5,10 +5,10 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 
 import { createQueryClient } from "#app/_/lib/query"
+import { clearAuthToken, getAuthToken } from "#app/_/modules/auth"
 import { toast, Toaster } from "#common/components/toast"
 import { authMeQueryKey } from "#gen/api/queries"
 import { routeTree } from "#gen/route-tree.gen"
-import { clearAuthToken, getAuthToken } from "#modules/auth"
 
 import "./assets/styles/tokens.css"
 import "./assets/styles/reset.css"

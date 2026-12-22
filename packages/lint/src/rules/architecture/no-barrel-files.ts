@@ -1,56 +1,24 @@
-import fs from "node:fs"
-import path from "node:path"
-
 import { defineRule } from "vite-plus/lint/plugins"
 
-import { isIndexFileName, parseRofdPath } from "../../lib/paths"
-
-interface NoBarrelFilesOptions {
-  transitModules?: string[]
-}
-
-const SLICE_NAMES = new Set(["components", "hooks", "lib", "constants", "types"])
-
-const isTransitFamilyRoot = (
-  projectRoot: string,
-  moduleName: string,
-  configured: ReadonlySet<string>,
-): boolean => {
-  if (configured.has(moduleName)) return true
-  if (!projectRoot || projectRoot === "/") return false
-  try {
-    return fs.existsSync(path.join(projectRoot, "src", "modules", moduleName, "_"))
-  } catch {
-    return false
-  }
-}
+import {
+  getNearestSliceContainer,
+  isIndexFileName,
+  STANDARD_SLICES,
+  inspectModule,
+  parseRofdPath,
+} from "../../lib/paths"
 
 export const noBarrelFilesRule = defineRule({
   meta: {
     type: "problem",
     docs: {
-      description:
-        "Disallow layer-level, slice-level, internal (_), and transit-family root barrel index files.",
+      description: "Disallow layer-level, slice-level and internal (_) barrel index files.",
     },
-    schema: [
-      {
-        type: "object",
-        properties: {
-          transitModules: {
-            type: "array",
-            items: { type: "string" },
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
     messages: {
       forbiddenLayerBarrel: "Layer-level barrel '{{path}}' is forbidden.",
       forbiddenInternalBarrel: "Internal folder barrel '{{path}}' is forbidden.",
       forbiddenSliceBarrel:
         "Slice-level barrel '{{path}}' is forbidden. Import concrete modules directly.",
-      forbiddenTransitBarrel:
-        "Transit family '{{module}}' has an internal '_/' folder and must not expose a root barrel '{{path}}'.",
     },
   },
   createOnce(context) {
@@ -87,22 +55,10 @@ export const noBarrelFilesRule = defineRule({
           return
         }
 
-        if (parsed.layer === "modules" && segments.length === 2) {
-          const rawOptions = (context.options[0] ?? {}) as NoBarrelFilesOptions
-          const transitSet = new Set(rawOptions.transitModules ?? [])
-          if (isTransitFamilyRoot(parsed.projectRoot, parentDir, transitSet)) {
-            context.report({
-              node,
-              messageId: "forbiddenTransitBarrel",
-              data: { module: parentDir, path: parsed.relativePath },
-            })
-            return
-          }
-        }
-
-        if (parsed.layer !== "api" && SLICE_NAMES.has(parentDir)) {
-          if (parsed.layer === "app" && !segments.includes("_")) return
-
+        if (parsed.layer === "api") return
+        if (!STANDARD_SLICES.has(parentDir) && parentDir !== "types") return
+        const container = getNearestSliceContainer(parsed, inspectModule(parsed)?.kind === "family")
+        if (container?.restSegments.length === 1) {
           context.report({
             node,
             messageId: "forbiddenSliceBarrel",

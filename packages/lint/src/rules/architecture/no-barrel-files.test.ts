@@ -1,35 +1,31 @@
-import fs from "node:fs"
-import os from "node:os"
-import path from "node:path"
-
-import { afterAll } from "vite-plus/test"
-
+import { createModuleFixture } from "../../lib/module-fixture"
 import { createRuleTester } from "../../lib/rule-tester"
 import { noBarrelFilesRule } from "./no-barrel-files"
 
+const source = createModuleFixture(
+  "oauth/google/index.ts",
+  "auth/index.ts",
+  "auth/_/lib/token.ts",
+  "incomplete/lib/index.ts",
+)
 const ruleTester = createRuleTester()
-
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "rofd-barrel-test-"))
-const transitModuleDir = path.join(tmpRoot, "src", "modules", "oauth")
-fs.mkdirSync(path.join(transitModuleDir, "_"), { recursive: true })
-fs.writeFileSync(path.join(transitModuleDir, "index.ts"), "export * from './google'\n")
-
-afterAll(() => {
-  fs.rmSync(tmpRoot, { recursive: true, force: true })
-})
 
 ruleTester.run("no-barrel-files", noBarrelFilesRule, {
   valid: [
     {
+      name: "private helpers do not turn a normal module into a family",
+      filename: source("app/_/modules/auth/index.ts"),
+      code: "export { login } from './lib/login'",
+    },
+    {
       name: "domain module root index.ts is allowed",
-      filename: "/repo/src/modules/products/index.ts",
+      filename: "/repo/src/app/_/modules/products/index.ts",
       code: "export { ProductCard } from './components/product-card'",
     },
     {
       name: "transit family entry index.ts is allowed",
-      filename: "/repo/src/modules/oauth/google/index.ts",
+      filename: source("app/_/modules/oauth/google/index.ts"),
       code: "export { googleOAuth } from './lib/google'",
-      options: [{ transitModules: ["oauth"] }],
     },
     {
       name: "multi-file component entity index.ts is allowed",
@@ -54,6 +50,12 @@ ruleTester.run("no-barrel-files", noBarrelFilesRule, {
   ],
   invalid: [
     {
+      name: "nested slice barrels in a transit entry are forbidden",
+      filename: source("app/_/modules/oauth/google/components/form/hooks/index.ts"),
+      code: "export * from './use-form'",
+      errors: [{ messageId: "forbiddenSliceBarrel" }],
+    },
+    {
       name: "common/index.ts layer barrel is forbidden",
       filename: "/repo/src/common/index.ts",
       code: "export * from './lib/class-name'",
@@ -67,7 +69,7 @@ ruleTester.run("no-barrel-files", noBarrelFilesRule, {
     },
     {
       name: "modules/index.ts layer barrel is forbidden",
-      filename: "/repo/src/modules/index.ts",
+      filename: "/repo/src/app/_/modules/index.ts",
       code: "export * from './auth'",
       errors: [{ messageId: "forbiddenLayerBarrel" }],
     },
@@ -78,17 +80,10 @@ ruleTester.run("no-barrel-files", noBarrelFilesRule, {
       errors: [{ messageId: "forbiddenInternalBarrel" }],
     },
     {
-      name: "transit family root index.ts is forbidden via option",
-      filename: "/repo/src/modules/oauth/index.ts",
-      code: "export * from './google'",
-      options: [{ transitModules: ["oauth"] }],
-      errors: [{ messageId: "forbiddenTransitBarrel" }],
-    },
-    {
-      name: "transit family root index.ts is forbidden when _/ exists on disk",
-      filename: path.join(transitModuleDir, "index.ts"),
-      code: "export * from './google'",
-      errors: [{ messageId: "forbiddenTransitBarrel" }],
+      name: "slice names are reserved even when a module has no root index",
+      filename: source("app/_/modules/incomplete/lib/index.ts"),
+      code: "export * from './token'",
+      errors: [{ messageId: "forbiddenSliceBarrel" }],
     },
     {
       name: "common/components/index.ts slice barrel is forbidden",
@@ -98,7 +93,7 @@ ruleTester.run("no-barrel-files", noBarrelFilesRule, {
     },
     {
       name: "module lib/index.ts slice barrel is forbidden",
-      filename: "/repo/src/modules/auth/lib/index.ts",
+      filename: "/repo/src/app/_/modules/auth/lib/index.ts",
       code: "export * from './session'",
       errors: [{ messageId: "forbiddenSliceBarrel" }],
     },

@@ -29,6 +29,12 @@ ruleTester.run("route-isolation", routeIsolationRule, {
   ],
   invalid: [
     {
+      name: "test and gen route names do not bypass isolation",
+      filename: "/repo/src/app/test/index.tsx",
+      code: "import '#app/gen/route'",
+      errors: [{ messageId: "forbiddenRouteImport" }],
+    },
+    {
       name: "route cannot import sibling route file",
       filename: "/repo/src/app/_authorized/profile/index.tsx",
       code: "import { Route } from '#app/_auth/route'",

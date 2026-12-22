@@ -1,13 +1,13 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQueries } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import type { GetProductsQuery } from "#api/products"
-import { getProducts } from "#api/products"
-import { getProductsByCategory } from "#api/products/category/$slug"
-import { getProductsSearch } from "#api/products/search"
+import { productsQueryOptions } from "#api/products"
+import { productsByCategoryQueryOptions } from "#api/products/category/$slug"
+import { productsSearchQueryOptions } from "#api/products/search"
 import { overlays } from "#app/_/lib/overlays"
+import { ProductCard } from "#app/_/modules/products"
 import { Button } from "#common/components/button"
-import { ProductCard } from "#modules/products"
 
 import { PRODUCT_SORT_VIEW } from "../../constants/product-sort"
 
@@ -28,24 +28,13 @@ export const CatalogGrid = () => {
     order: sortConfig.order,
   }
 
-  const productsQuery = useSuspenseQuery(
-    queryOptions({
-      queryKey: ["products", "catalog", search] as const,
-      queryFn: ({ signal }) => {
-        if (search.q.length > 0) {
-          return getProductsSearch({ query: { ...baseQuery, q: search.q }, options: { signal } })
-        }
-        if (search.category.length > 0) {
-          return getProductsByCategory({
-            path: { slug: search.category },
-            query: baseQuery,
-            options: { signal },
-          })
-        }
-        return getProducts({ query: baseQuery, options: { signal } })
-      },
-    }),
-  )
+  const options =
+    search.q.length > 0
+      ? productsSearchQueryOptions({ query: { ...baseQuery, q: search.q } })
+      : search.category.length > 0
+        ? productsByCategoryQueryOptions({ path: { slug: search.category }, query: baseQuery })
+        : productsQueryOptions({ query: baseQuery })
+  const [productsQuery] = useSuspenseQueries({ queries: [options] })
 
   const { products, total } = productsQuery.data
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))

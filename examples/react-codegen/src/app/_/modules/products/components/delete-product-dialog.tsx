@@ -1,13 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import type { Product } from "#api/products"
-import { productsQueryKey } from "#api/products"
-import { deleteProductById } from "#api/products/$id"
+import type { Product } from "#gen/api/types"
 import { AlertDialog } from "#common/components/alert-dialog"
 import { toast } from "#common/components/toast"
 import { toResult } from "#common/lib/result"
+import { deleteProductMutationOptions } from "#gen/api/queries"
 
-interface DeleteProductModalProps {
+import { invalidateCatalog } from "../lib/catalog"
+
+interface DeleteProductDialogProps {
   isOpen: boolean
   product: Product
   onDeleted?: () => void
@@ -15,16 +16,16 @@ interface DeleteProductModalProps {
   onClosed: () => void
 }
 
-export const DeleteProductModal = ({
+export const DeleteProductDialog = ({
   isOpen,
   product,
   onDeleted,
   onClose,
   onClosed,
-}: DeleteProductModalProps) => {
+}: DeleteProductDialogProps) => {
   const queryClient = useQueryClient()
 
-  const deleteMutation = useMutation({ mutationFn: deleteProductById })
+  const deleteMutation = useMutation(deleteProductMutationOptions())
 
   const handleOpenChange = (isNextOpen: boolean) => {
     if (!isNextOpen) onClose()
@@ -35,12 +36,13 @@ export const DeleteProductModal = ({
   }
 
   const handleConfirm = async () => {
+    if (product.id === undefined) return
     const result = await toResult(deleteMutation.mutateAsync({ path: { id: product.id } }))
     if (!result.ok) return
 
-    await queryClient.invalidateQueries({ queryKey: productsQueryKey() })
+    await invalidateCatalog(queryClient, product.category)
     toast.add({
-      title: `Deleted "${product.title}"`,
+      title: `Deleted "${product.title ?? "product"}"`,
       type: "success",
     })
     onClose()

@@ -2,10 +2,10 @@ import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
 import { authMeQueryKey } from "#api/auth/me"
+import { clearAuthToken } from "#app/_/modules/auth"
 import { Badge } from "#common/components/badge"
 import { Button } from "#common/components/button"
 import { toast } from "#common/components/toast"
-import { clearAuthToken } from "#modules/auth"
 
 import styles from "./index.module.css"
 

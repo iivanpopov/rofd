@@ -1,6 +1,6 @@
 {
   "name": "@rofd/stylelint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Stylelint plugins and config for ROFD component-scoped CSS and CSS Modules conventions",
   "keywords": [
     "css",

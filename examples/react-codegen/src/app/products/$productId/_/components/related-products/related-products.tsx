@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
+import { ProductCard } from "#app/_/modules/products"
 import { getProductsByCategoryQueryOptions } from "#gen/api/queries"
-import { ProductCard } from "#modules/products"
 
 import styles from "./related-products.module.css"
 

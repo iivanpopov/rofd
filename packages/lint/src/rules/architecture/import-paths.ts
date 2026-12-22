@@ -3,7 +3,8 @@ import { defineRule } from "vite-plus/lint/plugins"
 import { createImportSourceVisitor } from "../../lib/imports"
 import {
   getAppRouteOwner,
-  parseModuleReference,
+  inspectModule,
+  getModulePath,
   parseRofdPath,
   resolveImportPath,
 } from "../../lib/paths"
@@ -19,7 +20,7 @@ export const importPathsRule = defineRule({
       preferCrossLayerAlias:
         "Use '#{{layer}}/*' alias instead of cross-layer relative import '{{source}}'.",
       preferCrossModuleAlias:
-        "Use '#modules/{{module}}' alias instead of cross-module relative import '{{source}}'.",
+        "Use '#app/{{module}}' alias instead of cross-module relative import '{{source}}'.",
       preferAppRootAlias:
         "Use '#app/_/*' alias instead of multi-level relative import '{{source}}' to app root internal folder.",
     },
@@ -35,31 +36,25 @@ export const importPathsRule = defineRule({
 
       const target = resolved.parsed
 
+      if (target.layer === "modules" && target.segments.length > 0) {
+        const root = getModulePath(target)
+        if (importer.layer !== "modules" || getModulePath(importer) !== root) {
+          const entry = inspectModule(target)?.kind === "family" && target.segments[1]
+          context.report({
+            node,
+            messageId: "preferCrossModuleAlias",
+            data: { module: entry ? `${root}/${entry}` : root, source },
+          })
+        }
+        return
+      }
+
       if (target.layer !== importer.layer) {
         context.report({
           node,
           messageId: "preferCrossLayerAlias",
-          data: {
-            layer: target.layer,
-            source,
-          },
+          data: { layer: target.layer, source },
         })
-        return
-      }
-
-      if (importer.layer === "modules" && target.layer === "modules") {
-        const importerMod = parseModuleReference(importer)
-        const targetMod = parseModuleReference(target)
-        if (importerMod && targetMod && importerMod.moduleName !== targetMod.moduleName) {
-          context.report({
-            node,
-            messageId: "preferCrossModuleAlias",
-            data: {
-              module: targetMod.moduleName,
-              source,
-            },
-          })
-        }
         return
       }
 

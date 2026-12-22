@@ -14,7 +14,7 @@ Structure manual APIs as a dedicated `src/api/` layer (`#api/<path>`) whose file
 
 - Keep the configured HTTP client (`ofetch.create` with `timeout`, and `retry: 0` when a query cache manages retries) private inside `src/api/_/client.ts`.
 - Expose only initialization (`initApi({ getAccessToken, onUnauthorized })`) and normalized error helpers (`isApiError`, `getApiErrorStatus`, `getApiErrorMessage`) from `src/api/client.ts`.
-- Wire `initApi` once from the app entrypoint (`src/main.*`) so `src/api/` stays independent of `app/` and routing.
+- Wire `initApi` once from the app entrypoint (`src/main.*` or another framework entry directly under `src/`) so `src/api/` stays independent of `app/` and routing.
 
 ## Request, Query & DTO Contracts
 
@@ -22,3 +22,11 @@ Structure manual APIs as a dedicated `src/api/` layer (`#api/<path>`) whose file
 - Use a single uniform options object (`{ path, query, body, options }`) for every operation and matching `*QueryOptions`, where `options?: RequestFetchOptions` carries fetch settings including `signal`, `headers`, `cache`, and `timeout`.
 - Accept optional `Pick<Get*Options, 'path' | 'query'>` in `*QueryKey` so callers can pass `{ path, query }` for an exact key or omit arguments for prefix invalidation.
 - Co-locate endpoint-specific request/response types in the endpoint file; export shared resource DTOs from the resource root (`products/index.ts`).
+
+## DTOs and domain models
+
+Use the endpoint DTO directly for CRUD when its shape and meaning match the UI. Avoid a duplicate `Product` type that only copies the response.
+
+When the backend and the product use different representations, keep the wire contract with the client. Define a pure mapper and domain type in the owning `lib/<topic>.ts` (for example, `app/shop/_/modules/orders/lib/order.ts`). An order mapper might parse `placed_at` into a `Date` and validate the status. Map edits back to the request DTO before calling the mutation.
+
+Apply the mapper at the consumption boundary, for example with `useQuery({ ...orderQueryOptions(params), select: toOrder })`. With `select`, the query cache still stores the DTO. Write DTOs in cache updates. The same boundary applies to generated clients in `gen/api/`.

@@ -8,17 +8,19 @@ export const architectureRules: RulePreset = {
   "rofd/module-boundaries": "error",
   "rofd/route-isolation": "error",
   "rofd/import-paths": "error",
+  "rofd/constant-placement": "error",
   "rofd/slice-structure": "error",
   "rofd/no-barrel-files": "error",
   "rofd/filename-case": "error",
-  "rofd/no-default-export": "error",
   "import/no-cycle": "error",
 }
 
 export const tsRules: RulePreset = {
+  "rofd/no-default-export": "error",
   "rofd/no-inline-type-export": "error",
   "rofd/explicit-length-check": "error",
   "rofd/no-ts-enum": "error",
+  "rofd/constant-naming": "error",
   "rofd/const-enum-style": "error",
   "rofd/handler-naming": "error",
   "rofd/naming-abbreviations": "error",

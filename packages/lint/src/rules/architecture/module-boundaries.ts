@@ -1,35 +1,14 @@
-import fs from "node:fs"
-import path from "node:path"
-
 import { defineRule } from "vite-plus/lint/plugins"
 
 import { createImportSourceVisitor } from "../../lib/imports"
 import {
   findDeepSliceEntityTarget,
   isIndexFileName,
+  inspectModule,
   parseModuleReference,
   parseRofdPath,
   resolveImportPath,
 } from "../../lib/paths"
-
-interface ModuleBoundariesOptions {
-  transitModules?: string[]
-}
-
-const isTransitFamily = (
-  projectRoot: string,
-  moduleName: string,
-  configured: ReadonlySet<string>,
-): boolean => {
-  if (configured.has(moduleName)) return true
-  if (!projectRoot || projectRoot === "/") return false
-  const internalDir = path.join(projectRoot, "src", "modules", moduleName, "_")
-  try {
-    return fs.existsSync(internalDir)
-  } catch {
-    return false
-  }
-}
 
 export const moduleBoundariesRule = defineRule({
   meta: {
@@ -38,25 +17,15 @@ export const moduleBoundariesRule = defineRule({
       description:
         "Enforce public index.ts entry points for modules, submodules, and multi-file slice entities.",
     },
-    schema: [
-      {
-        type: "object",
-        properties: {
-          transitModules: {
-            type: "array",
-            items: { type: "string" },
-          },
-        },
-        additionalProperties: false,
-      },
-    ],
     messages: {
+      missingTransitEntry:
+        "Import a public entry of transit family '{{module}}' through its own index.ts.",
       deepModuleImport:
-        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import from '#modules/{{module}}' instead.",
+        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import from '#app/{{module}}' instead.",
       deepTransitImport:
-        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import from '#modules/{{module}}/{{entry}}' instead.",
+        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import from '#app/{{module}}/{{entry}}' instead.",
       directSubmoduleImport:
-        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '#modules/{{module}}'.",
+        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '#app/{{module}}'.",
       deepSubmoduleImport:
         "Import submodule '{{submodule}}' through its public index.ts instead of deep path '{{source}}'.",
       deepSliceEntityImport:
@@ -72,57 +41,38 @@ export const moduleBoundariesRule = defineRule({
       const resolved = resolveImportPath(context.filename, source)
       if (!resolved.parsed) return
 
+      const layout = inspectModule(resolved.parsed)
+      const transit = layout?.kind === "family"
       if (resolved.parsed.layer === "modules") {
-        const targetRef = parseModuleReference(resolved.parsed)
+        const targetRef = parseModuleReference(resolved.parsed, transit)
         if (!targetRef) return
+        const importerRef = parseModuleReference(importer, transit)
+        const module = targetRef.modulePath
+        const isSameRootModule = importerRef?.modulePath === module
 
-        const rawOptions = (context.options[0] ?? {}) as ModuleBoundariesOptions
-        const transitSet = new Set(rawOptions.transitModules ?? [])
-
-        if (isTransitFamily(importer.projectRoot, targetRef.moduleName, transitSet)) {
-          const importerRef = parseModuleReference(importer)
-          const isSameFamily = importerRef?.moduleName === targetRef.moduleName
-          const entrySegment = targetRef.innerSegments[0]
-          if (!entrySegment || entrySegment === "_") return
-
-          const isSameEntry = isSameFamily && importerRef.innerSegments[0] === entrySegment
-
-          if (isSameEntry) {
-            const deepEntity = findDeepSliceEntityTarget(resolved.parsed, importer)
-            if (deepEntity) {
+        if (transit) {
+          const entry = resolved.parsed.segments[1]
+          if (!entry || isIndexFileName(entry) || (entry !== "_" && !layout.entries.has(entry))) {
+            context.report({
+              node,
+              messageId: "missingTransitEntry",
+              data: { module },
+            })
+            return
+          }
+          if (entry !== "_" && (!isSameRootModule || importer.segments[1] !== entry)) {
+            if (targetRef.submodulePath.length > 0 || !targetRef.isIndexEntry) {
               context.report({
                 node,
-                messageId: "deepSliceEntityImport",
-                data: {
-                  source,
-                  slice: deepEntity.slice,
-                  entity: deepEntity.entityName,
-                },
+                messageId: "deepTransitImport",
+                data: { source, module, entry },
               })
             }
             return
           }
-
-          const afterEntry = targetRef.innerSegments.slice(1)
-          const isEntryPublic =
-            afterEntry.length === 0 || (afterEntry.length === 1 && isIndexFileName(afterEntry[0]))
-
-          if (!isEntryPublic) {
-            context.report({
-              node,
-              messageId: "deepTransitImport",
-              data: {
-                source,
-                module: targetRef.moduleName,
-                entry: entrySegment,
-              },
-            })
-          }
-          return
+          // WHY: internal-visibility owns access to the shared _/ core.
+          if (entry === "_" && !isSameRootModule) return
         }
-
-        const importerRef = parseModuleReference(importer)
-        const isSameRootModule = importerRef?.moduleName === targetRef.moduleName
 
         if (!isSameRootModule) {
           if (targetRef.submodulePath.length > 0) {
@@ -131,7 +81,7 @@ export const moduleBoundariesRule = defineRule({
               messageId: "directSubmoduleImport",
               data: {
                 source,
-                module: targetRef.moduleName,
+                module,
               },
             })
             return
@@ -143,7 +93,7 @@ export const moduleBoundariesRule = defineRule({
               messageId: "deepModuleImport",
               data: {
                 source,
-                module: targetRef.moduleName,
+                module,
               },
             })
           }
@@ -180,7 +130,7 @@ export const moduleBoundariesRule = defineRule({
         }
       }
 
-      const deepEntity = findDeepSliceEntityTarget(resolved.parsed, importer)
+      const deepEntity = findDeepSliceEntityTarget(resolved.parsed, importer, transit)
       if (deepEntity) {
         context.report({
           node,

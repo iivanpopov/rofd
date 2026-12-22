@@ -12,7 +12,8 @@ export const internalVisibilityRule = defineRule({
   meta: {
     type: "problem",
     docs: {
-      description: "Enforce that files inside <owner>/_/** are only imported within <owner>/**.",
+      description:
+        "Restrict _/ imports to the owner subtree and allow files directly under src/ to access app/_/.",
     },
     messages: {
       forbiddenInternalImport:
@@ -32,7 +33,13 @@ export const internalVisibilityRule = defineRule({
       if (owners.length === 0) return
 
       for (const owner of owners) {
-        if (importer.isEntryFile && owner === "src/app") continue
+        if (
+          importer.isSrcRootFile &&
+          owner === "src/app" &&
+          importer.projectRoot === resolved.parsed.projectRoot
+        ) {
+          continue
+        }
         if (!isPathInsidePrefix(importer.relativePath, owner)) {
           context.report({
             node,

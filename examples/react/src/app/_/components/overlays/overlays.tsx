@@ -1,6 +1,6 @@
 import { overlays } from "#app/_/lib/overlays"
+import { DeleteProductDialog } from "#app/_/modules/products"
 
-import { DeleteProductModal } from "./components/delete-product-modal"
 import { ProductFormModal } from "./components/product-form-modal"
 
 export const Overlays = () => {
@@ -32,7 +32,7 @@ export const Overlays = () => {
   }
 
   return (
-    <DeleteProductModal
+    <DeleteProductDialog
       key={`delete-${state.active.payload.product.id}`}
       isOpen={state.isOpen}
       product={state.active.payload.product}

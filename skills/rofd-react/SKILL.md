@@ -28,6 +28,10 @@ Extract a model hook to separate non-trivial orchestration logic from large JSX 
 - **Extract:** validated forms with mutations, queries coordinated with URL state, complex drawers/overlays, pages with cross-section coordination.
 - **Keep inline:** presentational components (`common/components/`, cards), small blocks with 1–2 states or one handler, simple single-section pages (keep logic in `index.tsx`), and layout-composition pages whose autonomous sections own their own logic.
 
+### Hook placement
+
+Keep a form's private model hook in `components/<form>/hooks/`, even inside a domain module. Lift it to the module's `hooks/` only when other consumers share the behavior. Export the form through its public index and keep the model hook private.
+
 ### Zero Arguments First & Local DOM Mechanics
 
 - Prefer **0 arguments** by reading route, cache, or store context via `getRouteApi('<routeId>')`, React Query cache, or app stores.

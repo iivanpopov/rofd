@@ -6,6 +6,16 @@ const ruleTester = createRuleTester()
 ruleTester.run("internal-visibility", internalVisibilityRule, {
   valid: [
     {
+      name: "an arbitrary file directly under src can access app infrastructure by relative path",
+      filename: "/repo/src/bootstrap.mts",
+      code: "import './app/_/lib/query'",
+    },
+    {
+      name: "router.tsx can access app infrastructure without configuration",
+      filename: "/repo/src/router.tsx",
+      code: "import '#app/_/lib/query'",
+    },
+    {
       name: "common/components sibling accesses common/components/_/",
       filename: "/repo/src/common/components/button/button.tsx",
       code: "import { mergeClassName } from '../_/class-name'",
@@ -17,7 +27,7 @@ ruleTester.run("internal-visibility", internalVisibilityRule, {
     },
     {
       name: "transit module entry accesses family _/",
-      filename: "/repo/src/modules/oauth/google/index.ts",
+      filename: "/repo/src/app/_/modules/oauth/google/index.ts",
       code: "import { parseToken } from '../_/token'",
     },
     {
@@ -38,6 +48,51 @@ ruleTester.run("internal-visibility", internalVisibilityRule, {
   ],
   invalid: [
     {
+      filename: "/repo/src/app/admin/index.tsx",
+      code: "import '#app/shop/_/modules/cart'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      filename: "/repo/src/app/_/modules/orders/index.ts",
+      code: "import '#app/shop/_/modules/cart'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      filename: "/repo/src/router.tsx",
+      code: "import '#app/shop/_/modules/cart'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "nested files outside the known layers have no root exception",
+      filename: "/repo/src/runtime/router.tsx",
+      code: "import '#app/_/lib/query'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "files directly under src cannot import API internals",
+      filename: "/repo/src/client.tsx",
+      code: "import '#api/_/client'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "root files cannot access a different project's app internals",
+      filename: "/repo/src/router.tsx",
+      code: "import '../../other/src/app/_/lib/query'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "root files cannot access route internals",
+      filename: "/repo/src/router.tsx",
+      code: "import '#app/test/_/lib/query'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "a nested file with the entry name has no exception",
+      filename: "/repo/src/common/lib/router.tsx",
+      code: "import '#app/_/lib/query'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
       name: "common/hooks cannot access common/components/_/",
       filename: "/repo/src/common/hooks/use-debounce.ts",
       code: "import { mergeClassName } from '#common/components/_/class-name'",
@@ -51,8 +106,8 @@ ruleTester.run("internal-visibility", internalVisibilityRule, {
     },
     {
       name: "other module cannot access oauth/_/",
-      filename: "/repo/src/modules/auth/lib/session.ts",
-      code: "import { parseToken } from '#modules/oauth/_/token'",
+      filename: "/repo/src/app/_/modules/auth/lib/session.ts",
+      code: "import { parseToken } from '#app/_/modules/oauth/_/token'",
       errors: [{ messageId: "forbiddenInternalImport" }],
     },
     {

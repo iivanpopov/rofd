@@ -20,7 +20,6 @@
     "types": ["vite-plus/client", "unplugin-icons/types/react"],
     "paths": {
       "#common/*": ["./src/common/*"],
-      "#modules/*": ["./src/modules/*"],
       "#app/*": ["./src/app/*"],
       "#assets/*": ["./src/assets/*"],
       "#gen/*": ["./gen/*"]

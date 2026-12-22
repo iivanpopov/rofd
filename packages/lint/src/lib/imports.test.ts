@@ -49,8 +49,8 @@ it("createImportSourceVisitor extracts static, type-only, re-export, dynamic, an
     export { ProductCard } from './components/product-card'
     export type { AuthUser } from '#api/auth/me'
     export * from './constants'
-    const lazy = () => import('#modules/auth')
-    type LazyType = import('#modules/products').ProductCardRootProps
+    const lazy = () => import('#app/_/modules/auth')
+    type LazyType = import('#app/_/modules/products').ProductCardRootProps
   `)
 
   expect(
@@ -65,8 +65,8 @@ it("createImportSourceVisitor extracts static, type-only, re-export, dynamic, an
     { source: "./components/product-card", kind: "export-named", isTypeOnly: false },
     { source: "#api/auth/me", kind: "export-named", isTypeOnly: true },
     { source: "./constants", kind: "export-all", isTypeOnly: false },
-    { source: "#modules/auth", kind: "dynamic-import", isTypeOnly: false },
-    { source: "#modules/products", kind: "ts-import-type", isTypeOnly: true },
+    { source: "#app/_/modules/auth", kind: "dynamic-import", isTypeOnly: false },
+    { source: "#app/_/modules/products", kind: "ts-import-type", isTypeOnly: true },
   ])
 })
 

@@ -16,6 +16,7 @@ Reference for TanStack Router, loading boundaries, app-wide overlays, and TanSta
 
 ## Global Overlays (`app/_/components/overlays/`)
 
+- Keep the overlay host responsible for composition, focus, visibility and cleanup. Pass callbacks such as `onSaved` to domain forms. An existing `app/_/modules/products` can own product validation, mutations and cache updates. If a form serves one branch and has no existing domain owner, keep it local to that branch.
 - Manage global modals, confirmations, and drawers via a typed discriminated-union store (`{ active, isOpen }` with `open`, `close`, `clear`) rendered once by `<Overlays />` in `app/__root.tsx`.
 - Keep the active overlay mounted while `isOpen` flips to `false` on `close()`, then call `clear()` from `onOpenChangeComplete` once `!isNextOpen` so exit animations complete before unmount and state resets automatically (see [`COMPONENTS.md`](COMPONENTS.md)); key overlays by target entity so switching directly between entities remounts cleanly.
 - Keep drawers tied strictly to a single page local under that page's `./_/components/`.
@@ -23,8 +24,9 @@ Reference for TanStack Router, loading boundaries, app-wide overlays, and TanSta
 ## Query Options & Data Hooks
 
 - Co-locate `queryKey` and `queryOptions` helpers beside GET functions in `src/api/` (sharing `{ path, query, options }`; compose local TanStack Query options like `enabled`, `staleTime`, or `select` via object spread at the call site) without wrapper `use*Query`, `use*SuspenseQuery`, or `use*Mutation` hooks inside `src/api/`.
+- When a catalog switches between list, search and category endpoints, choose the matching endpoint's query options. Use the same endpoint key factories for invalidation. With codegen, consume the generated options and keys.
 - Consume `queryOptions` directly in `useSuspenseQuery`, `useQuery`, `queryClient.query`, and `queryClient.invalidateQueries`; pass raw mutation functions directly to `useMutation({ mutationFn })`.
-- Extract a domain `use*` hook at LCA (`modules/<domain>/hooks/` or `app/<route>/_/hooks/`) only when adding domain behavior (auth gating, derived selectors, shared cache coordination).
+- Extract a `use*` hook when it adds behavior such as auth gating, derived selectors or shared cache coordination. Keep shared route hooks in the lowest common ancestor’s `_/hooks/`, including pathless layouts and route groups. A hook owned by a module stays inside that module. Expose it through the module index only if callers need it.
 
 ## Mutations & Error Handling
 

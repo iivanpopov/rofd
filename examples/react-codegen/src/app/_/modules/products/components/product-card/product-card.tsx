@@ -3,10 +3,12 @@ import { createContext, use } from "react"
 
 import StarIcon from "~icons/lucide/star"
 
-import type { Product } from "#api/products"
+import type { Product } from "#gen/api/types"
 import { Badge } from "#common/components/badge"
 import { cn } from "#common/lib/class-name"
-import { formatPrice, formatRating, formatSlugLabel } from "#common/lib/format"
+import { formatSlugLabel } from "#common/lib/format"
+
+import { formatPrice, formatRating } from "../../lib/format"
 
 import styles from "./product-card.module.css"
 
@@ -30,13 +32,19 @@ type ProductCardMediaProps = ComponentProps<"div">
 
 const ProductCardMedia = ({ className, ...props }: ProductCardMediaProps) => {
   const product = useProductCard()
+  const discount = product.discountPercentage ?? 0
 
   return (
     <div {...props} className={cn(styles.media, className)}>
-      <img src={product.thumbnail} alt={product.title} loading="lazy" className={styles.artwork} />
-      {product.discountPercentage >= 10 && (
+      <img
+        src={product.thumbnail ?? ""}
+        alt={product.title ?? ""}
+        loading="lazy"
+        className={styles.artwork}
+      />
+      {discount >= 10 && (
         <Badge tone="accent" className={styles.badge}>
-          -{Math.round(product.discountPercentage)}%
+          -{Math.round(discount)}%
         </Badge>
       )}
     </div>
@@ -56,10 +64,10 @@ const ProductCardMeta = ({ className, ...props }: ProductCardMetaProps) => {
 
   return (
     <div {...props} className={cn(styles.meta, className)}>
-      <Badge tone="neutral">{formatSlugLabel(product.category)}</Badge>
+      <Badge tone="neutral">{formatSlugLabel(product.category ?? "")}</Badge>
       <span className={styles.caption}>
         <StarIcon />
-        {formatRating(product.rating)}
+        {formatRating(product.rating ?? 0)}
       </span>
     </div>
   )
@@ -102,7 +110,7 @@ const ProductCardPrice = ({ className, children, ...props }: ProductCardPricePro
 
   return (
     <span {...props} className={cn(styles.price, className)}>
-      {children ?? formatPrice(product.price)}
+      {children ?? formatPrice(product.price ?? 0)}
     </span>
   )
 }

@@ -21,7 +21,6 @@
     "paths": {
       "#common/*": ["./src/common/*"],
       "#api/*": ["./src/api/*"],
-      "#modules/*": ["./src/modules/*"],
       "#app/*": ["./src/app/*"],
       "#assets/*": ["./src/assets/*"],
       "#gen/*": ["./gen/*"]

@@ -6,10 +6,10 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import * as v from "valibot"
 
+import { setAuthToken } from "#app/_/modules/auth"
 import { toast } from "#common/components/toast"
 import { toResult } from "#common/lib/result"
 import { authLoginMutationOptions, authMeQueryKey } from "#gen/api/queries"
-import { setAuthToken } from "#modules/auth"
 
 const loginRoute = getRouteApi("/_auth/login/")
 

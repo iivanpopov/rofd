@@ -13,7 +13,7 @@ export const routeIsolationRule = defineRule({
     },
     messages: {
       forbiddenRouteImport:
-        "Cannot import route file '{{source}}' inside src/app/. Use getRouteApi('<routeId>') or lift shared code to an ancestor _/ or src/modules/.",
+        "Cannot import route file '{{source}}' inside src/app/. Use getRouteApi('<routeId>') or lift shared code to the nearest shared ancestor’s _/.",
     },
   },
   createOnce(context) {

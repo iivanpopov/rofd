@@ -4,13 +4,13 @@ import path from "node:path"
 import { defineRule } from "vite-plus/lint/plugins"
 
 import {
-  getNearestSliceContainer,
+  getSliceContainers,
+  STANDARD_SLICES,
   isIndexFileName,
+  inspectModule,
   parseRofdPath,
   stripFileExtensions,
 } from "../../lib/paths"
-
-const ALLOWED_STANDARD_SLICES = new Set(["components", "hooks", "lib", "constants"])
 
 const FORBIDDEN_DUMP_BASENAMES = new Set([
   "utils",
@@ -50,9 +50,15 @@ export const sliceStructureRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Enforce the 4 fractal slices (components, hooks, lib, constants), disallow dump filenames, bare grouping folders, and unnecessary single-file folders.",
+        "Validate route modules and fractal slices (components, hooks, lib, constants), disallow dump filenames, bare grouping folders, and unnecessary single-file folders.",
     },
     messages: {
+      legacyModulesDirectory:
+        "Move 'src/modules/' entries to the nearest shared route's '_/modules/' and import them through '#app/'.",
+      missingModuleIndex:
+        "Module '{{module}}' needs a root index.ts or a public entry directory with its own index.ts.",
+      invalidTransitEntry:
+        "Directory '{{entry}}' in family '{{module}}' must be a public entry with its own index.ts. Put shared internals under _/.",
       invalidSliceName:
         "Invalid slice directory '{{slice}}' inside '{{container}}'. Use only: components, hooks, lib, constants{{extra}}.",
       forbiddenDumpFilename:
@@ -70,72 +76,62 @@ export const sliceStructureRule = defineRule({
         if (!parsed) return
         if (parsed.layer === "gen" || parsed.layer === "test" || parsed.layer === "api") return
 
-        const container = getNearestSliceContainer(parsed)
-        if (!container) return
-
-        const { sliceSegment, containerKind, containerPath, restSegments } = container
-
-        const isAllowedSlice =
-          ALLOWED_STANDARD_SLICES.has(sliceSegment) ||
-          (containerKind === "common" && sliceSegment === "types") ||
-          (containerKind === "module" && (sliceSegment === "modules" || sliceSegment === "_"))
-
-        if (!isAllowedSlice) {
-          const extra =
-            containerKind === "common" ? ", types" : containerKind === "module" ? ", modules" : ""
-          context.report({
-            node,
-            messageId: "invalidSliceName",
-            data: {
-              slice: sliceSegment,
-              container: containerPath,
-              extra,
-            },
-          })
+        if (parsed.relativePath.startsWith("src/modules/")) {
+          context.report({ node, messageId: "legacyModulesDirectory" })
           return
         }
 
-        const fileName = restSegments[restSegments.length - 1]
-        if (!fileName) return
-        const baseName = stripFileExtensions(fileName)
-
+        const layout = inspectModule(parsed)
+        const [module, entry] = parsed.segments
         if (
-          (sliceSegment === "lib" || sliceSegment === "constants") &&
-          FORBIDDEN_DUMP_BASENAMES.has(baseName)
+          (layout?.kind === "missing" && entry) ||
+          (parsed.layer === "modules" && module && !entry && !isIndexFileName(module))
         ) {
-          context.report({
-            node,
-            messageId: "forbiddenDumpFilename",
-            data: {
-              file: fileName,
-              slice: sliceSegment,
-            },
-          })
+          context.report({ node, messageId: "missingModuleIndex", data: { module } })
           return
         }
+        const transit = layout?.kind === "family"
+        if (transit && entry && entry !== "_" && !layout.entries.has(entry)) {
+          context.report({ node, messageId: "invalidTransitEntry", data: { module, entry } })
+          return
+        }
+        for (const container of getSliceContainers(parsed, transit)) {
+          const { sliceSegment, containerKind, containerPath, restSegments } = container
 
-        if (
-          ALLOWED_STANDARD_SLICES.has(sliceSegment) &&
-          restSegments.length >= 2 &&
-          restSegments[0] !== "_" &&
-          parsed.projectRoot &&
-          parsed.projectRoot !== "/"
-        ) {
-          const entityDir = path.join(
-            parsed.projectRoot,
-            containerPath,
-            sliceSegment,
-            restSegments[0],
-          )
-          const inspection = inspectEntityDirOnDisk(entityDir)
-          if (!inspection) return
+          const isAllowedSlice =
+            STANDARD_SLICES.has(sliceSegment) ||
+            (containerKind === "common" && sliceSegment === "types") ||
+            (containerKind === "module" && (sliceSegment === "modules" || sliceSegment === "_"))
 
-          if (!inspection.hasIndex && !isIndexFileName(fileName)) {
+          if (!isAllowedSlice) {
+            const extra =
+              containerKind === "common" ? ", types" : containerKind === "module" ? ", modules" : ""
             context.report({
               node,
-              messageId: "missingEntityIndex",
+              messageId: "invalidSliceName",
               data: {
-                dir: restSegments[0],
+                slice: sliceSegment,
+                container: containerPath,
+                extra,
+              },
+            })
+            return
+          }
+
+          const fileName = restSegments[restSegments.length - 1]
+          if (!fileName) return
+          const baseName = stripFileExtensions(fileName)
+
+          if (
+            restSegments.length <= 2 &&
+            (sliceSegment === "lib" || sliceSegment === "constants") &&
+            FORBIDDEN_DUMP_BASENAMES.has(baseName)
+          ) {
+            context.report({
+              node,
+              messageId: "forbiddenDumpFilename",
+              data: {
+                file: fileName,
                 slice: sliceSegment,
               },
             })
@@ -143,18 +139,47 @@ export const sliceStructureRule = defineRule({
           }
 
           if (
-            inspection.isSingleFileFolder &&
-            restSegments.length === 2 &&
-            isIndexFileName(fileName)
+            STANDARD_SLICES.has(sliceSegment) &&
+            restSegments.length >= 2 &&
+            restSegments[0] !== "_" &&
+            parsed.projectRoot &&
+            parsed.projectRoot !== "/"
           ) {
-            context.report({
-              node,
-              messageId: "unnecessaryEntityFolder",
-              data: {
-                dir: restSegments[0],
-                slice: sliceSegment,
-              },
-            })
+            const entityDir = path.join(
+              parsed.projectRoot,
+              containerPath,
+              sliceSegment,
+              restSegments[0],
+            )
+            const inspection = inspectEntityDirOnDisk(entityDir)
+            if (!inspection) continue
+
+            if (!inspection.hasIndex) {
+              context.report({
+                node,
+                messageId: "missingEntityIndex",
+                data: {
+                  dir: restSegments[0],
+                  slice: sliceSegment,
+                },
+              })
+              return
+            }
+
+            if (
+              inspection.isSingleFileFolder &&
+              restSegments.length === 2 &&
+              isIndexFileName(fileName)
+            ) {
+              context.report({
+                node,
+                messageId: "unnecessaryEntityFolder",
+                data: {
+                  dir: restSegments[0],
+                  slice: sliceSegment,
+                },
+              })
+            }
           }
         }
       },

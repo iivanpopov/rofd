@@ -8,10 +8,11 @@ import ArrowLeftIcon from "~icons/lucide/arrow-left"
 import StarIcon from "~icons/lucide/star"
 
 import { overlays } from "#app/_/lib/overlays"
+import { formatPrice, formatRating } from "#app/_/modules/products"
 import { Badge } from "#common/components/badge"
 import { Button } from "#common/components/button"
 import { Skeleton } from "#common/components/skeleton"
-import { formatPrice, formatRating, formatSlugLabel } from "#common/lib/format"
+import { formatSlugLabel } from "#common/lib/format"
 import { toResult } from "#common/lib/result"
 import { createRouteParams } from "#common/lib/route-params"
 import { getProductByIdQueryOptions } from "#gen/api/queries"
@@ -106,10 +107,10 @@ const ProductDetailPage = () => {
           </div>
 
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={handleEdit}>
+            <Button variant="secondary" disabled={product.id === undefined} onClick={handleEdit}>
               Edit product
             </Button>
-            <Button variant="danger" onClick={handleDelete}>
+            <Button variant="danger" disabled={product.id === undefined} onClick={handleDelete}>
               Delete product
             </Button>
           </div>

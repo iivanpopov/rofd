@@ -9,7 +9,7 @@
     "lint": "vp lint",
     "lint:css": "stylelint --allow-empty-input 'examples/*/src/**/*.css'",
     "check": "vp check && pnpm lint:css",
-    "test": "pnpm --filter @rofd/lint test && pnpm --filter @rofd/stylelint test",
+    "test": "pnpm --filter @rofd/lint test && pnpm --filter @rofd/stylelint test && pnpm --filter '@rofd/example-*' --if-present test",
     "build:packages": "pnpm --filter @rofd/lint build && pnpm --filter @rofd/stylelint build",
     "prepare": "lefthook install --reset-hooks-path"
   },

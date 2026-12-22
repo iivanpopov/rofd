@@ -14,15 +14,6 @@ const ALLOWED_TARGETS: Record<RofdLayer, ReadonlySet<RofdLayer>> = {
   test: new Set<RofdLayer>(["common", "api", "modules", "app", "assets", "gen", "test"]),
 }
 
-const ENTRY_ALLOWED_TARGETS = new Set<RofdLayer>([
-  "common",
-  "api",
-  "modules",
-  "app",
-  "assets",
-  "gen",
-])
-
 export const layerBoundariesRule = defineRule({
   meta: {
     type: "problem",
@@ -43,9 +34,11 @@ export const layerBoundariesRule = defineRule({
       if (importer.layer === "gen" || importer.layer === "test") return
 
       const resolved = resolveImportPath(context.filename, source)
-      if (!resolved.parsed?.layer) return
-
-      const targetLayer = resolved.parsed.layer
+      const target = resolved.parsed
+      if (!target) return
+      const targetLayer =
+        target.isSrcRootFile && importer.layer === "modules" ? "app" : target.layer
+      if (!targetLayer) return
 
       if (targetLayer === "test") {
         context.report({
@@ -53,17 +46,6 @@ export const layerBoundariesRule = defineRule({
           messageId: "forbiddenTestImport",
           data: { source },
         })
-        return
-      }
-
-      if (importer.isEntryFile) {
-        if (!ENTRY_ALLOWED_TARGETS.has(targetLayer)) {
-          context.report({
-            node,
-            messageId: "forbiddenLayerImport",
-            data: { from: "main", to: targetLayer, source },
-          })
-        }
         return
       }
 

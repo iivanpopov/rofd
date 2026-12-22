@@ -4,10 +4,19 @@ ROFD is a frontend architecture for TypeScript applications with file-based rout
 
 ## Architecture Rules
 
-- Four dependency layers: `common`, `api`, `modules`, and `app`. Each layer imports only from layers to its left, plus leaf `assets/` and generated code in `gen/` (except `common/`, which stays domain-agnostic).
-- Four fractal slices: `components`, `hooks`, `lib`, and `constants`. Use the same slice names at every nesting level.
-- Private internals: place private code inside `_/`. Only code inside the parent directory of `_/` can import from it.
-- Route isolation: route branches in `src/app/` import only from their own subtree, ancestor `_/` slices, and lower layers.
+Start with `src/main.tsx` and a route in `src/app/`. Add directories when the first consumer needs them.
+
+- **Placement.** Find the lowest common ancestor (LCA) of the consuming routes in the directory tree. Include pathless layouts and route groups such as `_authorized/` and `(group)/`. Keep shared code in the ancestor’s `_/` at every level, including `app/_/`.
+- **Encapsulation.** Start with a component, hook or topic file. When several pieces enforce one business rule and callers need a small public API, group them in `<ancestor>/_/modules/<name>/`. For example, `#app/shop/_/modules/cart` can hide cart state and pricing behind cart operations. A single route can own a module.
+- **Dependencies.** Modules may use visible modules through their public entries, `common`, `api`, `assets` and `gen`. Keep routes, navigation, providers and overlays outside modules. Manual `api` can use `common` and generated code. Keep `common` portable.
+- **Privacy.** Only the parent subtree can import from `_/`. Files directly under `src/` can also use the same project’s `app/_/`. Routes share code through ancestor internals or public module entries. Never import another route file.
+- **Fractal slices.** Repeat `components`, `hooks`, `lib` and `constants` as needed. At the third nested `components/`, revisit who owns the behavior. Depth alone never triggers a lint error.
+
+See the [placement guide](./skills/rofd/SKILL.md), [module boundaries](./skills/rofd/MODULES.md) and [DTO mapping guidance](./skills/rofd/API.md).
+
+## Architecture and coding style
+
+Use [`architectureRules`](./packages/lint/README.md) to check project structure and dependencies. Add `tsRules` for TypeScript conventions including named exports, and `reactRules` for React conventions. `recommendedRules` combines all three. Reviewers still decide whether code is portable and which domain owns it.
 
 ## Packages
 
@@ -32,7 +41,7 @@ npx skills add iivanpopov/rofd
 
 ## Reference Examples
 
-| Example                       | Path                                                 | API Strategy                                                          |
+| Example                       | Path                                                 | Focus                                                                 |
 | ----------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------- |
 | `@rofd/example-react`         | [`examples/react`](./examples/react)                 | Manual `src/api/` layer with `ofetch` and TanStack Query options.     |
 | `@rofd/example-react-codegen` | [`examples/react-codegen`](./examples/react-codegen) | OpenAPI codegen in `gen/api/` via `@iivanpopov/kubb` (no `src/api/`). |

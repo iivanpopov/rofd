@@ -3,8 +3,8 @@ import { Link } from "@tanstack/react-router"
 import PlusIcon from "~icons/lucide/plus"
 
 import { overlays } from "#app/_/lib/overlays"
+import { useCurrentUser } from "#app/_/modules/auth"
 import { Button } from "#common/components/button"
-import { useCurrentUser } from "#modules/auth"
 
 import styles from "./header.module.css"
 

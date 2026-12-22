@@ -1,3 +1,4 @@
+import fs from "node:fs"
 import path from "node:path"
 
 export type RofdLayer = "common" | "api" | "modules" | "app" | "assets" | "gen" | "test"
@@ -8,7 +9,7 @@ export interface ParsedRofdPath {
   layer: RofdLayer | null
   layerSubpath: string
   segments: string[]
-  isEntryFile: boolean
+  isSrcRootFile: boolean
 }
 
 export interface ResolvedImportPath {
@@ -20,18 +21,17 @@ export interface ResolvedImportPath {
 }
 
 export interface ModuleReferenceInfo {
-  moduleName: string
+  modulePath: string
   submodulePath: string[]
   innerSegments: string[]
   isIndexEntry: boolean
 }
 
-const SRC_LAYERS = new Set<RofdLayer>(["common", "api", "modules", "app", "assets"])
+const SRC_LAYERS = new Set<RofdLayer>(["common", "api", "app", "assets"])
 
 const ALIAS_LAYER_MAP: Record<string, { layer: RofdLayer; basePrefix: string }> = {
   "#common/": { layer: "common", basePrefix: "src/common/" },
   "#api/": { layer: "api", basePrefix: "src/api/" },
-  "#modules/": { layer: "modules", basePrefix: "src/modules/" },
   "#app/": { layer: "app", basePrefix: "src/app/" },
   "#assets/": { layer: "assets", basePrefix: "src/assets/" },
   "#gen/": { layer: "gen", basePrefix: "gen/" },
@@ -46,19 +46,18 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   const normalized = normalizePath(filePath)
   const parts = normalized.split("/")
 
-  let rootIndex = -1
-  let rootKind: "src" | "gen" | "test" | null = null
-
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    const part = parts[i]
-    if (part === "src" || part === "gen" || part === "test") {
-      rootIndex = i
-      rootKind = part
-      break
-    }
-  }
-
-  if (rootIndex === -1 || !rootKind) return null
+  // WHY: route names and resource paths may themselves contain src, gen or test.
+  const layerRoot = parts.findIndex(
+    (part, index) =>
+      part === "src" &&
+      (SRC_LAYERS.has(parts[index + 1] as RofdLayer) || parts[index + 1] === "modules"),
+  )
+  const rootIndex =
+    layerRoot >= 0
+      ? layerRoot
+      : parts.findLastIndex((part) => part === "src" || part === "gen" || part === "test")
+  if (rootIndex < 0) return null
+  const rootKind = parts[rootIndex]
 
   const projectRoot = parts.slice(0, rootIndex).join("/") || "/"
   const relativeParts = parts.slice(rootIndex)
@@ -72,7 +71,7 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
       layer: rootKind,
       layerSubpath: segments.join("/"),
       segments,
-      isEntryFile: false,
+      isSrcRootFile: false,
     }
   }
 
@@ -80,26 +79,29 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   if (!firstInsideSrc) return null
 
   if (SRC_LAYERS.has(firstInsideSrc as RofdLayer)) {
-    const layer = firstInsideSrc as RofdLayer
-    const segments = relativeParts.slice(2).filter((segment) => segment.length > 0)
+    // WHY: A route's modules use the app alias and retain their own dependency rules.
+    const internal = relativeParts.indexOf("_")
+    const isModule =
+      firstInsideSrc === "app" && internal >= 0 && relativeParts[internal + 1] === "modules"
+    const layer = isModule ? "modules" : (firstInsideSrc as RofdLayer)
+    const segments = relativeParts.slice(isModule ? internal + 2 : 2).filter(Boolean)
     return {
       projectRoot,
       relativePath,
       layer,
       layerSubpath: segments.join("/"),
       segments,
-      isEntryFile: false,
+      isSrcRootFile: false,
     }
   }
 
-  const isEntryFile = relativeParts.length === 2 && /^main\.[cm]?[jt]sx?$/.test(firstInsideSrc)
   return {
     projectRoot,
     relativePath,
     layer: null,
     layerSubpath: relativeParts.slice(1).join("/"),
     segments: relativeParts.slice(1),
-    isEntryFile,
+    isSrcRootFile: relativeParts.length === 2,
   }
 }
 
@@ -141,7 +143,7 @@ export const resolveImportPath = (importerFilePath: string, source: string): Res
   if (source.startsWith("./") || source.startsWith("../") || source === "." || source === "..") {
     const normalizedImporter = normalizePath(importerFilePath)
     const importerDir = path.posix.dirname(normalizedImporter)
-    const resolvedPath = path.posix.resolve(importerDir, source)
+    const resolvedPath = path.posix.join(importerDir, source)
     return {
       kind: "relative",
       resolvedPath,
@@ -213,11 +215,50 @@ export const stripFileExtensions = (fileName: string): string => {
 export const isIndexFileName = (segment: string): boolean =>
   segment === "index" || /^index\.[cm]?[jt]sx?$/.test(segment)
 
-export const parseModuleReference = (parsed: ParsedRofdPath): ModuleReferenceInfo | null => {
+export const STANDARD_SLICES = new Set(["components", "hooks", "lib", "constants"])
+
+const RESERVED_MODULE_DIRS = new Set([...STANDARD_SLICES, "types", "modules", "_"])
+
+const readDirectory = (directory: string) => {
+  try {
+    return fs.readdirSync(directory, { withFileTypes: true })
+  } catch {
+    return null
+  }
+}
+
+const hasIndex = (entries: fs.Dirent[]) =>
+  entries.some((entry) => entry.isFile() && isIndexFileName(entry.name))
+
+// WHY: Include the owning route so same-named modules have distinct public boundaries.
+export const getModulePath = (parsed: ParsedRofdPath) =>
+  parsed.relativePath.slice("src/app/".length, -parsed.layerSubpath.length) + parsed.segments[0]
+
+export const inspectModule = (parsed: ParsedRofdPath) => {
+  if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
+  const directory = path.join(parsed.projectRoot, "src", "app", getModulePath(parsed))
+  const files = readDirectory(directory)
+  if (!files) return null
+  if (hasIndex(files)) return { kind: "module" } as const
+
+  const entries = new Set<string>()
+  for (const child of files) {
+    if (!child.isDirectory() || child.name.startsWith(".") || RESERVED_MODULE_DIRS.has(child.name))
+      continue
+    const children = readDirectory(path.join(directory, child.name))
+    if (children && hasIndex(children)) entries.add(child.name)
+  }
+  if (entries.size === 0) return { kind: "missing" } as const
+  return { kind: "family", entries } as const
+}
+
+export const parseModuleReference = (
+  parsed: ParsedRofdPath,
+  transit = false,
+): ModuleReferenceInfo | null => {
   if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
 
-  const moduleName = parsed.segments[0]
-  const rest = parsed.segments.slice(1)
+  const rest = parsed.segments.slice(transit ? 2 : 1)
 
   const submodulePath: string[] = []
   let cursor = 0
@@ -232,7 +273,7 @@ export const parseModuleReference = (parsed: ParsedRofdPath): ModuleReferenceInf
     innerSegments.length === 0 || (innerSegments.length === 1 && isIndexFileName(innerSegments[0]))
 
   return {
-    moduleName,
+    modulePath: getModulePath(parsed),
     submodulePath,
     innerSegments,
     isIndexEntry,
@@ -253,61 +294,52 @@ export const getAppRouteOwner = (parsed: ParsedRofdPath): string | null => {
   return parsed.segments.slice(0, internalIndex).join("/")
 }
 
-export const getNearestSliceContainer = (
-  parsed: ParsedRofdPath,
-): {
+interface SliceContainer {
   containerPath: string
-  containerKind: "common" | "module" | "internal"
+  containerKind: "common" | "module" | "internal" | "entity"
   sliceSegment: string
   restSegments: string[]
-} | null => {
-  const parts = parsed.relativePath.split("/")
-
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    if (parts[i] === "_") {
-      const sliceSegment = parts[i + 1]
-      if (!sliceSegment || i + 2 >= parts.length) return null
-      return {
-        containerPath: parts.slice(0, i + 1).join("/"),
-        containerKind: "internal",
-        sliceSegment,
-        restSegments: parts.slice(i + 2),
-      }
-    }
-  }
-
-  if (parsed.layer === "common" && parsed.segments.length >= 2) {
-    return {
-      containerPath: "src/common",
-      containerKind: "common",
-      sliceSegment: parsed.segments[0],
-      restSegments: parsed.segments.slice(1),
-    }
-  }
-
-  if (parsed.layer === "modules" && parsed.segments.length >= 3) {
-    let containerEnd = 1
-    while (
-      containerEnd + 2 < parsed.segments.length &&
-      parsed.segments[containerEnd] === "modules"
-    ) {
-      containerEnd += 2
-    }
-    const sliceSegment = parsed.segments[containerEnd]
-    const restSegments = parsed.segments.slice(containerEnd + 1)
-    if (!sliceSegment || restSegments.length === 0) return null
-    return {
-      containerPath: `src/modules/${parsed.segments.slice(0, containerEnd).join("/")}`,
-      containerKind: "module",
-      sliceSegment,
-      restSegments,
-    }
-  }
-
-  return null
 }
 
-const STANDARD_SLICES = new Set(["components", "hooks", "lib", "constants"])
+export const getSliceContainers = (parsed: ParsedRofdPath, transit = false): SliceContainer[] => {
+  const parts = parsed.relativePath.split("/")
+  const internalIndex = parts.lastIndexOf("_")
+  let cursor: number
+  let kind: SliceContainer["containerKind"]
+
+  if (internalIndex >= 0 && (parsed.layer !== "modules" || parsed.segments.includes("_"))) {
+    cursor = internalIndex + 1
+    kind = "internal"
+  } else if (parsed.layer === "common") {
+    cursor = 2
+    kind = "common"
+  } else if (parsed.layer === "modules") {
+    const ref = parseModuleReference(parsed, transit)
+    if (!ref) return []
+    cursor = parts.length - ref.innerSegments.length
+    kind = "module"
+  } else {
+    return []
+  }
+
+  const containers: SliceContainer[] = []
+  while (cursor + 1 < parts.length) {
+    const slice = parts[cursor]
+    containers.push({
+      containerPath: parts.slice(0, cursor).join("/"),
+      containerKind: kind,
+      sliceSegment: slice,
+      restSegments: parts.slice(cursor + 1),
+    })
+    if (!STANDARD_SLICES.has(slice)) break
+    cursor += 2
+    kind = "entity"
+  }
+  return containers
+}
+
+export const getNearestSliceContainer = (parsed: ParsedRofdPath, transit = false) =>
+  getSliceContainers(parsed, transit).at(-1) ?? null
 
 export interface DeepSliceEntityTarget {
   entityPrefix: string
@@ -318,48 +350,18 @@ export interface DeepSliceEntityTarget {
 export const findDeepSliceEntityTarget = (
   target: ParsedRofdPath,
   importer: ParsedRofdPath,
+  transit = false,
 ): DeepSliceEntityTarget | null => {
-  if (
-    !target.layer ||
-    target.layer === "api" ||
-    target.layer === "gen" ||
-    target.layer === "test" ||
-    target.layer === "assets"
-  ) {
-    return null
-  }
+  if (target.layer !== "common" && target.layer !== "modules" && target.layer !== "app") return null
 
-  const container = getNearestSliceContainer(target)
-  if (!container) return null
-
-  let basePath = container.containerPath
-  let slice = container.sliceSegment
-  let rest = container.restSegments
-
-  while (STANDARD_SLICES.has(slice) && rest.length >= 2) {
+  for (const container of getSliceContainers(target, transit)) {
+    const { containerPath, sliceSegment: slice, restSegments: rest } = container
+    if (!STANDARD_SLICES.has(slice) || rest.length < 2) break
     const entityName = rest[0]
-    if (!entityName || entityName === "_") return null
-
-    const entityPrefix = `${basePath}/${slice}/${entityName}`
-    const afterEntity = rest.slice(1)
-
-    if (!isPathInsidePrefix(importer.relativePath, entityPrefix)) {
-      const isPublicIndex = afterEntity.length === 1 && isIndexFileName(afterEntity[0])
-      if (!isPublicIndex) {
-        return { entityPrefix, entityName, slice }
-      }
-      return null
-    }
-
-    if (afterEntity.length >= 3 && STANDARD_SLICES.has(afterEntity[0])) {
-      basePath = entityPrefix
-      slice = afterEntity[0]
-      rest = afterEntity.slice(1)
-      continue
-    }
-
-    return null
+    const entityPrefix = `${containerPath}/${slice}/${entityName}`
+    if (isPathInsidePrefix(importer.relativePath, entityPrefix)) continue
+    if (rest.length === 2 && isIndexFileName(rest[1])) return null
+    return { entityPrefix, entityName, slice }
   }
-
   return null
 }

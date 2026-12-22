@@ -1,24 +1,9 @@
-import type { ESTree } from "vite-plus/lint/plugins"
 import { defineRule } from "vite-plus/lint/plugins"
 
-import { getStaticKeyName } from "../../lib/ast"
+import { getConstEnumProperties } from "../../lib/constant"
 
-const PASCAL_CASE_WITH_LOWER = /^[A-Z][a-zA-Z0-9]*$/
 const SCREAMING_SNAKE_CASE = /^[A-Z][A-Z0-9_]*$/
 const LOWERCASE_VALUE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/
-
-const isAsConstObject = (node: ESTree.Node | null | undefined): ESTree.ObjectExpression | null => {
-  if (!node || node.type !== "TSAsExpression") return null
-  const annotation = node.typeAnnotation
-  const isConstAssertion =
-    annotation.type === "TSTypeReference" &&
-    annotation.typeName.type === "Identifier" &&
-    annotation.typeName.name === "const"
-
-  if (!isConstAssertion) return null
-  if (node.expression.type !== "ObjectExpression") return null
-  return node.expression
-}
 
 export const constEnumStyleRule = defineRule({
   meta: {
@@ -38,30 +23,8 @@ export const constEnumStyleRule = defineRule({
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier") return
         const name = node.id.name
-        if (!PASCAL_CASE_WITH_LOWER.test(name) || !/[a-z]/.test(name)) return
-
-        const objectExpr = isAsConstObject(node.init)
-        if (!objectExpr || objectExpr.properties.length === 0) return
-
-        const stringProps: {
-          keyNode: ESTree.Node
-          valueNode: ESTree.Node
-          key: string
-          value: string
-        }[] = []
-
-        for (const prop of objectExpr.properties) {
-          if (prop.type !== "Property" || prop.method || prop.kind !== "init") return
-          if (prop.value.type !== "Literal" || typeof prop.value.value !== "string") return
-          const key = getStaticKeyName(prop.key)
-          if (!key) return
-          stringProps.push({
-            keyNode: prop.key,
-            valueNode: prop.value,
-            key,
-            value: prop.value.value,
-          })
-        }
+        const stringProps = getConstEnumProperties(name, node.init)
+        if (!stringProps) return
 
         for (const { keyNode, valueNode, key, value } of stringProps) {
           if (!SCREAMING_SNAKE_CASE.test(key)) {

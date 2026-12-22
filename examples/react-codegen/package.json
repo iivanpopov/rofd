@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "gen:api": "kubb generate",
+    "test": "vp test run",
     "dev": "vp dev",
     "build": "vp build",
     "preview": "vp preview"

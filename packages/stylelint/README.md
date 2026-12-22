@@ -20,6 +20,12 @@ export default {
 }
 ```
 
+Run Stylelint from the application root to check CSS at every route depth, including `src/app/_/modules/` and `src/app/shop/_/modules/`.
+
+```bash
+pnpm exec stylelint "src/**/*.css"
+```
+
 ### Add Typed Overrides
 
 Use `defineConfig` to change rules or add overrides:

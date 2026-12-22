@@ -8,9 +8,9 @@ import * as v from "valibot"
 import { postAuthLogin } from "#api/auth/login"
 import { authMeQueryKey } from "#api/auth/me"
 import { getApiErrorMessage } from "#api/client"
+import { setAuthToken } from "#app/_/modules/auth"
 import { toast } from "#common/components/toast"
 import { toResult } from "#common/lib/result"
-import { setAuthToken } from "#modules/auth"
 
 const loginRoute = getRouteApi("/_auth/login/")
 

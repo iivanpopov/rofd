@@ -1,10 +1,14 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQueries } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
 
 import { overlays } from "#app/_/lib/overlays"
+import { ProductCard } from "#app/_/modules/products"
 import { Button } from "#common/components/button"
-import { getAllProducts, getProductsByCategory, searchProducts } from "#gen/api/client"
-import { ProductCard } from "#modules/products"
+import {
+  getAllProductsQueryOptions,
+  getProductsByCategoryQueryOptions,
+  searchProductsQueryOptions,
+} from "#gen/api/queries"
 
 import { PRODUCT_SORT_VIEW } from "../../constants/product-sort"
 
@@ -25,24 +29,16 @@ export const CatalogGrid = () => {
     order: sortConfig.order,
   }
 
-  const productsQuery = useSuspenseQuery(
-    queryOptions({
-      queryKey: ["products", "catalog", search] as const,
-      queryFn: ({ signal }) => {
-        if (search.q.length > 0) {
-          return searchProducts({ query: { ...baseQuery, q: search.q }, signal })
-        }
-        if (search.category.length > 0) {
-          return getProductsByCategory({
+  const options =
+    search.q.length > 0
+      ? searchProductsQueryOptions({ query: { ...baseQuery, q: search.q } })
+      : search.category.length > 0
+        ? getProductsByCategoryQueryOptions({
             path: { categoryName: search.category },
             query: baseQuery,
-            signal,
           })
-        }
-        return getAllProducts({ query: baseQuery, signal })
-      },
-    }),
-  )
+        : getAllProductsQueryOptions({ query: baseQuery })
+  const [productsQuery] = useSuspenseQueries({ queries: [options] })
 
   const products = productsQuery.data.products ?? []
   const total = productsQuery.data.total ?? 0
@@ -95,6 +91,7 @@ export const CatalogGrid = () => {
                   <Button
                     size="sm"
                     variant="ghost"
+                    disabled={product.id === undefined}
                     onClick={() => overlays.open("editProduct", { product })}
                   >
                     Edit
@@ -102,6 +99,7 @@ export const CatalogGrid = () => {
                   <Button
                     size="sm"
                     variant="ghost"
+                    disabled={product.id === undefined}
                     onClick={() => overlays.open("deleteProduct", { product })}
                   >
                     Delete
