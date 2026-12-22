@@ -1,9 +1,8 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions } from "@tanstack/react-query"
 
-import type { RequestFetchOptions } from '../../_/client'
-import type { GetProductsQuery, ProductsResponse } from '../index'
-
-import { apiClient } from '../../_/client'
+import type { RequestFetchOptions } from "../../_/client"
+import type { GetProductsQuery, ProductsResponse } from "../index"
+import { apiClient } from "../../_/client"
 
 interface ProductsByCategoryPath {
   slug: string
@@ -19,11 +18,11 @@ export const getProductsByCategory = ({ path, query, options }: GetProductsByCat
   apiClient<ProductsResponse>(`/products/category/${path.slug}`, { ...options, query })
 
 export const productsByCategoryQueryKey = (
-  params?: Pick<GetProductsByCategoryOptions, 'path' | 'query'>,
+  params?: Pick<GetProductsByCategoryOptions, "path" | "query">,
 ) =>
   params
-    ? (['products', 'category', params.path.slug, params.query] as const)
-    : (['products', 'category'] as const)
+    ? (["products", "category", params.path.slug, params.query] as const)
+    : (["products", "category"] as const)
 
 export const productsByCategoryQueryOptions = ({
   path,

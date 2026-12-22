@@ -1,11 +1,9 @@
-import type { ESTree } from 'vite-plus/lint/plugins'
+import type { ESTree } from "vite-plus/lint/plugins"
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { defineRule } from 'vite-plus/lint/plugins'
-
-import type { FunctionNode } from '../../lib/ast'
-
-import { getStaticKeyName, isFunctionNode, unwrapExpression } from '../../lib/ast'
-import { getHookCallName, isHookName, isModelGroupKey, MODEL_HOOK_GROUPS } from '../../lib/react'
+import type { FunctionNode } from "../../lib/ast"
+import { getStaticKeyName, isFunctionNode, unwrapExpression } from "../../lib/ast"
+import { getHookCallName, isHookName, isModelGroupKey, MODEL_HOOK_GROUPS } from "../../lib/react"
 
 const GROUP_ORDER = new Map<string, number>(MODEL_HOOK_GROUPS.map((group, index) => [group, index]))
 
@@ -13,16 +11,16 @@ const MODEL_HOOK_NAME_HINT = /^use[A-Z].*(?:Page|Form|Modal|Drawer|Dialog|Overla
 
 const getDirectReturnedObject = (fn: FunctionNode): ESTree.ObjectExpression | null => {
   if (!fn.body) return null
-  if (fn.body.type !== 'BlockStatement') {
+  if (fn.body.type !== "BlockStatement") {
     const unwrapped = unwrapExpression(fn.body)
-    return unwrapped?.type === 'ObjectExpression' ? unwrapped : null
+    return unwrapped?.type === "ObjectExpression" ? unwrapped : null
   }
 
   for (let i = fn.body.body.length - 1; i >= 0; i -= 1) {
     const stmt = fn.body.body[i]
-    if (stmt.type === 'ReturnStatement' && stmt.argument) {
+    if (stmt.type === "ReturnStatement" && stmt.argument) {
       const unwrapped = unwrapExpression(stmt.argument)
-      if (unwrapped?.type === 'ObjectExpression') return unwrapped
+      if (unwrapped?.type === "ObjectExpression") return unwrapped
     }
   }
   return null
@@ -33,7 +31,7 @@ const checkGroupOrder = (
   onOrderError: (node: ESTree.Node, key: string, prevKey: string) => void,
 ): void => {
   let lastOrder = -1
-  let lastKey = ''
+  let lastKey = ""
 
   for (const entry of entries) {
     const order = GROUP_ORDER.get(entry.key)
@@ -49,10 +47,10 @@ const checkGroupOrder = (
 
 export const modelHookStructureRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Enforce the 6 canonical model hook groups (refs, state, queries, mutations, functions, features) and their order in both return objects and destructuring.',
+        "Enforce the 6 canonical model hook groups (refs, state, queries, mutations, functions, features) and their order in both return objects and destructuring.",
     },
     messages: {
       unknownModelGroup:
@@ -71,7 +69,7 @@ export const modelHookStructureRule = defineRule({
       let modelKeyCount = 0
 
       for (const prop of returnedObj.properties) {
-        if (prop.type !== 'Property') continue
+        if (prop.type !== "Property") continue
         const key = getStaticKeyName(prop.key)
         if (!key) continue
         keys.push({ key, node: prop.key })
@@ -89,7 +87,7 @@ export const modelHookStructureRule = defineRule({
         if (!isModelGroupKey(entry.key)) {
           context.report({
             node: entry.node,
-            messageId: 'unknownModelGroup',
+            messageId: "unknownModelGroup",
             data: { key: entry.key },
           })
         }
@@ -98,7 +96,7 @@ export const modelHookStructureRule = defineRule({
       checkGroupOrder(keys, (node, key, prevKey) => {
         context.report({
           node,
-          messageId: 'invalidGroupOrder',
+          messageId: "invalidGroupOrder",
           data: { key, prevKey },
         })
       })
@@ -106,7 +104,7 @@ export const modelHookStructureRule = defineRule({
 
     return {
       VariableDeclarator(node) {
-        if (node.id.type === 'Identifier') {
+        if (node.id.type === "Identifier") {
           const init = unwrapExpression(node.init)
           if (isFunctionNode(init)) {
             checkHookFunction(init, node.id.name)
@@ -114,14 +112,14 @@ export const modelHookStructureRule = defineRule({
           return
         }
 
-        if (node.id.type === 'ObjectPattern') {
+        if (node.id.type === "ObjectPattern") {
           const init = unwrapExpression(node.init)
-          if (!init || init.type !== 'CallExpression') return
+          if (!init || init.type !== "CallExpression") return
           if (!getHookCallName(init)) return
 
           const entries: { key: string; node: ESTree.Node }[] = []
           for (const prop of node.id.properties) {
-            if (prop.type !== 'Property') return
+            if (prop.type !== "Property") return
             const key = getStaticKeyName(prop.key)
             if (!key || !isModelGroupKey(key)) return
             entries.push({ key, node: prop.key })
@@ -132,7 +130,7 @@ export const modelHookStructureRule = defineRule({
           checkGroupOrder(entries, (errNode, key, prevKey) => {
             context.report({
               node: errNode,
-              messageId: 'invalidGroupOrder',
+              messageId: "invalidGroupOrder",
               data: { key, prevKey },
             })
           })

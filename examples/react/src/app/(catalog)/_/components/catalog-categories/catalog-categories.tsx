@@ -1,10 +1,10 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { getRouteApi } from "@tanstack/react-router"
 
-import { productCategoriesQueryOptions } from '#api/products/categories'
-import { Tabs } from '#common/components/tabs'
+import { productCategoriesQueryOptions } from "#api/products/categories"
+import { Tabs } from "#common/components/tabs"
 
-const catalogRoute = getRouteApi('/(catalog)/')
+const catalogRoute = getRouteApi("/(catalog)/")
 const VISIBLE_CATEGORY_COUNT = 10
 
 export const CatalogCategories = () => {
@@ -19,7 +19,7 @@ export const CatalogCategories = () => {
       search: (previous) => ({
         ...previous,
         category: nextValue,
-        q: '',
+        q: "",
         page: 1,
       }),
     })

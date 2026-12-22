@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react"
 
-import { Header } from './components/header'
+import { Header } from "./components/header"
 
-import styles from './shell.module.css'
+import styles from "./shell.module.css"
 
 interface ShellProps {
   children: ReactNode

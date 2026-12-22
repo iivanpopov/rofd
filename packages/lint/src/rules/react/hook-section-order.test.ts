@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { hookSectionOrderRule } from './hook-section-order'
+import { createRuleTester } from "../../lib/rule-tester"
+import { hookSectionOrderRule } from "./hook-section-order"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('hook-section-order', hookSectionOrderRule, {
+ruleTester.run("hook-section-order", hookSectionOrderRule, {
   valid: [
     `
       const ProfilePage = () => {
@@ -43,7 +42,7 @@ ruleTester.run('hook-section-order', hookSectionOrderRule, {
   ],
   invalid: [
     {
-      name: 'useState after useQuery',
+      name: "useState after useQuery",
       code: `
         const ProfilePage = () => {
           const query = useQuery(opts)
@@ -51,10 +50,10 @@ ruleTester.run('hook-section-order', hookSectionOrderRule, {
           return <div />
         }
       `,
-      errors: [{ messageId: 'invalidSectionOrder' }],
+      errors: [{ messageId: "invalidSectionOrder" }],
     },
     {
-      name: 'useNavigate after useState',
+      name: "useNavigate after useState",
       code: `
         const ProfilePage = () => {
           const [open, setOpen] = useState(false)
@@ -62,10 +61,10 @@ ruleTester.run('hook-section-order', hookSectionOrderRule, {
           return <div />
         }
       `,
-      errors: [{ messageId: 'invalidSectionOrder' }],
+      errors: [{ messageId: "invalidSectionOrder" }],
     },
     {
-      name: 'useEffect before handler',
+      name: "useEffect before handler",
       code: `
         const ProfilePage = () => {
           useEffect(() => {}, [])
@@ -73,10 +72,10 @@ ruleTester.run('hook-section-order', hookSectionOrderRule, {
           return <button onClick={handleClick} />
         }
       `,
-      errors: [{ messageId: 'invalidSectionOrder' }],
+      errors: [{ messageId: "invalidSectionOrder" }],
     },
     {
-      name: 'useForm after unrelated handler',
+      name: "useForm after unrelated handler",
       code: `
         const LoginForm = () => {
           const handleReset = () => {}
@@ -84,7 +83,7 @@ ruleTester.run('hook-section-order', hookSectionOrderRule, {
           return <form />
         }
       `,
-      errors: [{ messageId: 'invalidSectionOrder' }],
+      errors: [{ messageId: "invalidSectionOrder" }],
     },
   ],
 })

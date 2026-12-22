@@ -1,18 +1,18 @@
-import { Link } from '@tanstack/react-router'
+import { Link } from "@tanstack/react-router"
 
-import PlusIcon from '~icons/lucide/plus'
+import PlusIcon from "~icons/lucide/plus"
 
-import { overlays } from '#app/_/lib/overlays'
-import { Button } from '#common/components/button'
-import { useCurrentUser } from '#modules/auth'
+import { overlays } from "#app/_/lib/overlays"
+import { Button } from "#common/components/button"
+import { useCurrentUser } from "#modules/auth"
 
-import styles from './header.module.css'
+import styles from "./header.module.css"
 
 export const Header = () => {
   const auth = useCurrentUser()
 
   const handleOpenCreate = () => {
-    overlays.open('createProduct')
+    overlays.open("createProduct")
   }
 
   return (
@@ -42,7 +42,7 @@ export const Header = () => {
               {!!auth.user?.image && (
                 <img src={auth.user.image} alt={auth.user.firstName} className={styles.avatar} />
               )}
-              <span>{auth.user?.firstName ?? 'Account'}</span>
+              <span>{auth.user?.firstName ?? "Account"}</span>
             </Link>
           )}
           {!auth.isAuthenticated && (

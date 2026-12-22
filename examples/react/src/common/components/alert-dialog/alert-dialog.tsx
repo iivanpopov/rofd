@@ -1,15 +1,13 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps } from "react"
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 
-import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
+import { cn } from "#common/lib/class-name"
 
-import { cn } from '#common/lib/class-name'
+import type { ButtonProps } from "../button"
+import { mergeClassName } from "../_/class-name"
+import { Button } from "../button"
 
-import type { ButtonProps } from '../button'
-
-import { mergeClassName } from '../_/class-name'
-import { Button } from '../button'
-
-import styles from './alert-dialog.module.css'
+import styles from "./alert-dialog.module.css"
 
 const AlertDialogRoot = (props: AlertDialogPrimitive.Root.Props) => (
   <AlertDialogPrimitive.Root {...props} />
@@ -30,7 +28,7 @@ const AlertDialogContent = ({
   </AlertDialogPrimitive.Portal>
 )
 
-type AlertDialogHeaderProps = ComponentProps<'div'>
+type AlertDialogHeaderProps = ComponentProps<"div">
 
 const AlertDialogHeader = ({ className, ...props }: AlertDialogHeaderProps) => (
   <div {...props} className={cn(styles.header, className)} />
@@ -50,7 +48,7 @@ const AlertDialogDescription = ({
   />
 )
 
-type AlertDialogFooterProps = ComponentProps<'div'>
+type AlertDialogFooterProps = ComponentProps<"div">
 
 const AlertDialogFooter = ({ className, ...props }: AlertDialogFooterProps) => (
   <div {...props} className={cn(styles.footer, className)} />
@@ -61,10 +59,10 @@ type AlertDialogActionProps = ButtonProps
 const AlertDialogAction = (props: AlertDialogActionProps) => <Button {...props} />
 
 const AlertDialogCancel = ({
-  variant = 'secondary',
-  size = 'md',
+  variant = "secondary",
+  size = "md",
   ...props
-}: AlertDialogPrimitive.Close.Props & Pick<ButtonProps, 'variant' | 'size'>) => (
+}: AlertDialogPrimitive.Close.Props & Pick<ButtonProps, "variant" | "size">) => (
   <AlertDialogPrimitive.Close {...props} render={<Button variant={variant} size={size} />} />
 )
 

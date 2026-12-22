@@ -1,23 +1,21 @@
-import type { ESTree } from 'vite-plus/lint/plugins'
+import type { ESTree } from "vite-plus/lint/plugins"
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { defineRule } from 'vite-plus/lint/plugins'
-
-import type { FunctionNode } from '../../lib/ast'
-
+import type { FunctionNode } from "../../lib/ast"
 import {
   collectBoundIdentifiers,
   collectReferencedIdentifiers,
   getStaticKeyName,
   isFunctionNode,
   unwrapExpression,
-} from '../../lib/ast'
+} from "../../lib/ast"
 import {
   classifyHookCall,
   getHookCallName,
   isHookName,
   isModelGroupKey,
   isReactComponentFunction,
-} from '../../lib/react'
+} from "../../lib/react"
 
 const SECTION_RANK = {
   model: 0,
@@ -34,15 +32,15 @@ const SECTION_RANK = {
 type OrderedSection = keyof typeof SECTION_RANK
 
 const SECTION_LABEL: Record<OrderedSection, string> = {
-  model: 'model hook',
-  i18n: 'i18n hook',
-  router: 'router hook',
-  state: 'state/ref hook',
-  query: 'query/mutation hook',
-  form: 'form hook',
-  derived: 'derived value',
-  handler: 'handler/helper',
-  effect: 'effect',
+  model: "model hook",
+  i18n: "i18n hook",
+  router: "router hook",
+  state: "state/ref hook",
+  query: "query/mutation hook",
+  form: "form hook",
+  derived: "derived value",
+  handler: "handler/helper",
+  effect: "effect",
 }
 
 interface ClassifiedStatement {
@@ -54,29 +52,29 @@ interface ClassifiedStatement {
 }
 
 const isModelDestructuringDeclarator = (decl: ESTree.VariableDeclarator): boolean => {
-  if (decl.id.type !== 'ObjectPattern' || decl.id.properties.length === 0) return false
+  if (decl.id.type !== "ObjectPattern" || decl.id.properties.length === 0) return false
   const init = unwrapExpression(decl.init)
-  if (!init || init.type !== 'CallExpression') return false
+  if (!init || init.type !== "CallExpression") return false
   if (!getHookCallName(init)) return false
   return decl.id.properties.every((prop) => {
-    if (prop.type !== 'Property') return false
+    if (prop.type !== "Property") return false
     const key = getStaticKeyName(prop.key)
     return key !== null && isModelGroupKey(key)
   })
 }
 
 const classifyStatement = (stmt: ESTree.Statement): OrderedSection | null => {
-  if (stmt.type === 'ExpressionStatement') {
+  if (stmt.type === "ExpressionStatement") {
     const expr = unwrapExpression(stmt.expression)
-    if (expr?.type === 'CallExpression') {
+    if (expr?.type === "CallExpression") {
       const kind = classifyHookCall(expr)
-      if (kind === 'effect') return 'effect'
+      if (kind === "effect") return "effect"
       if (
-        kind === 'router' ||
-        kind === 'state' ||
-        kind === 'query' ||
-        kind === 'form' ||
-        kind === 'i18n'
+        kind === "router" ||
+        kind === "state" ||
+        kind === "query" ||
+        kind === "form" ||
+        kind === "i18n"
       ) {
         return kind
       }
@@ -84,29 +82,29 @@ const classifyStatement = (stmt: ESTree.Statement): OrderedSection | null => {
     return null
   }
 
-  if (stmt.type === 'VariableDeclaration' && stmt.declarations.length === 1) {
+  if (stmt.type === "VariableDeclaration" && stmt.declarations.length === 1) {
     const decl = stmt.declarations[0]
-    if (isModelDestructuringDeclarator(decl)) return 'model'
+    if (isModelDestructuringDeclarator(decl)) return "model"
 
     const init = unwrapExpression(decl.init)
     if (!init) return null
 
-    if (init.type === 'CallExpression') {
+    if (init.type === "CallExpression") {
       const kind = classifyHookCall(init)
-      if (kind === 'other-hook') return null
-      if (kind !== 'other') return kind
-      if (decl.id.type === 'Identifier' && /^handle[A-Z]/.test(decl.id.name)) {
-        return 'handler'
+      if (kind === "other-hook") return null
+      if (kind !== "other") return kind
+      if (decl.id.type === "Identifier" && /^handle[A-Z]/.test(decl.id.name)) {
+        return "handler"
       }
-      return 'derived'
+      return "derived"
     }
 
-    if (isFunctionNode(init)) return 'handler'
-    return 'derived'
+    if (isFunctionNode(init)) return "handler"
+    return "derived"
   }
 
-  if (stmt.type === 'FunctionDeclaration') {
-    return 'handler'
+  if (stmt.type === "FunctionDeclaration") {
+    return "handler"
   }
 
   return null
@@ -147,10 +145,10 @@ const dependsOnIndex = (
 
 export const hookSectionOrderRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Enforce the canonical section order inside React components and custom hooks (model -> i18n -> router -> state/ref -> query/mutation -> form -> derived -> handlers -> effects -> return).',
+        "Enforce the canonical section order inside React components and custom hooks (model -> i18n -> router -> state/ref -> query/mutation -> form -> derived -> handlers -> effects -> return).",
     },
     messages: {
       invalidSectionOrder:
@@ -159,7 +157,7 @@ export const hookSectionOrderRule = defineRule({
   },
   createOnce(context) {
     const checkBody = (fn: FunctionNode, name: string): void => {
-      if (!fn.body || fn.body.type !== 'BlockStatement') return
+      if (!fn.body || fn.body.type !== "BlockStatement") return
       const isTarget = isHookName(name) || isReactComponentFunction(fn, name)
       if (!isTarget) return
 
@@ -169,7 +167,7 @@ export const hookSectionOrderRule = defineRule({
         const bounds = new Set<string>()
         let refs = new Set<string>()
 
-        if (stmt.type === 'VariableDeclaration') {
+        if (stmt.type === "VariableDeclaration") {
           for (const decl of stmt.declarations) {
             for (const bound of collectBoundIdentifiers(decl.id)) {
               bounds.add(bound)
@@ -180,7 +178,7 @@ export const hookSectionOrderRule = defineRule({
               }
             }
           }
-        } else if (stmt.type === 'FunctionDeclaration' && stmt.id) {
+        } else if (stmt.type === "FunctionDeclaration" && stmt.id) {
           bounds.add(stmt.id.name)
           refs = collectReferencedIdentifiers(stmt.body)
         } else {
@@ -202,7 +200,7 @@ export const hookSectionOrderRule = defineRule({
 
       for (let i = 0; i < classified.length; i += 1) {
         const item = classified[i]
-        if (item.stmt.type === 'ReturnStatement') break
+        if (item.stmt.type === "ReturnStatement") break
         if (item.rank === null || item.section === null) continue
 
         if (item.rank < maxRank && maxSection !== null) {
@@ -212,7 +210,7 @@ export const hookSectionOrderRule = defineRule({
           if (!justifiedByDependency) {
             context.report({
               node: item.stmt,
-              messageId: 'invalidSectionOrder',
+              messageId: "invalidSectionOrder",
               data: {
                 current: SECTION_LABEL[item.section],
                 previous: SECTION_LABEL[maxSection],
@@ -233,7 +231,7 @@ export const hookSectionOrderRule = defineRule({
 
     return {
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier') return
+        if (node.id.type !== "Identifier") return
         const init = unwrapExpression(node.init)
         if (!isFunctionNode(init)) return
         checkBody(init, node.id.name)

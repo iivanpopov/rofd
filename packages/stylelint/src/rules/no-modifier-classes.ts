@@ -1,8 +1,7 @@
-import type { Rule } from 'stylelint'
+import type { Rule } from "stylelint"
+import stylelint from "stylelint"
 
-import stylelint from 'stylelint'
-
-import { extractClassTokens, isCssModuleFile } from '../lib/selectors'
+import { extractClassTokens, isCssModuleFile } from "../lib/selectors"
 
 const {
   createPlugin,
@@ -10,49 +9,49 @@ const {
 } = stylelint
 
 const MODIFIER_GUIDANCE: Record<string, string> = {
-  xs: 'data-size',
-  sm: 'data-size',
-  md: 'data-size',
-  lg: 'data-size',
-  xl: 'data-size',
-  compact: 'data-size',
+  xs: "data-size",
+  sm: "data-size",
+  md: "data-size",
+  lg: "data-size",
+  xl: "data-size",
+  compact: "data-size",
 
-  primary: 'data-variant',
-  secondary: 'data-variant',
-  ghost: 'data-variant',
-  outline: 'data-variant',
-  contain: 'data-variant',
-  light: 'data-variant',
-  dark: 'data-variant',
+  primary: "data-variant",
+  secondary: "data-variant",
+  ghost: "data-variant",
+  outline: "data-variant",
+  contain: "data-variant",
+  light: "data-variant",
+  dark: "data-variant",
 
-  danger: 'data-tone',
-  success: 'data-tone',
-  warning: 'data-tone',
-  info: 'data-tone',
+  danger: "data-tone",
+  success: "data-tone",
+  warning: "data-tone",
+  info: "data-tone",
 
-  disabled: 'data-disabled',
-  active: 'data-active',
-  selected: 'data-selected',
-  loading: 'data-loading',
-  invalid: 'data-invalid',
-  open: 'data-open',
-  closed: 'data-closed',
-  checked: 'data-checked',
-  focused: 'data-focused',
-  hidden: 'data-hidden',
-  visible: 'data-visible',
-  current: 'data-current',
+  disabled: "data-disabled",
+  active: "data-active",
+  selected: "data-selected",
+  loading: "data-loading",
+  invalid: "data-invalid",
+  open: "data-open",
+  closed: "data-closed",
+  checked: "data-checked",
+  focused: "data-focused",
+  hidden: "data-hidden",
+  visible: "data-visible",
+  current: "data-current",
 
-  horizontal: 'data-orientation',
-  vertical: 'data-orientation',
-  centered: 'data-align',
+  horizontal: "data-orientation",
+  vertical: "data-orientation",
+  centered: "data-align",
 
-  top: 'data-side',
-  bottom: 'data-side',
-  left: 'data-side',
-  right: 'data-side',
-  inlineStart: 'data-side',
-  inlineEnd: 'data-side',
+  top: "data-side",
+  bottom: "data-side",
+  left: "data-side",
+  right: "data-side",
+  inlineStart: "data-side",
+  inlineEnd: "data-side",
 }
 
 interface NoModifierClassesSecondaryOptions {
@@ -60,7 +59,7 @@ interface NoModifierClassesSecondaryOptions {
   onlyCssModules?: boolean
 }
 
-export const noModifierClassesRuleName = 'rofd/no-modifier-classes'
+export const noModifierClassesRuleName = "rofd/no-modifier-classes"
 
 export const noModifierClassesMessages = ruleMessages(noModifierClassesRuleName, {
   rejected: (className: string, replacement: string) =>
@@ -79,8 +78,8 @@ const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> = (
       {
         actual: secondaryOptions,
         possible: {
-          ignoreClasses: [(value: unknown) => typeof value === 'string'],
-          onlyCssModules: [(value: unknown) => typeof value === 'boolean'],
+          ignoreClasses: [(value: unknown) => typeof value === "string"],
+          onlyCssModules: [(value: unknown) => typeof value === "boolean"],
         },
         optional: true,
       },
@@ -114,7 +113,7 @@ const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> = (
 ruleFunction.ruleName = noModifierClassesRuleName
 ruleFunction.messages = noModifierClassesMessages
 ruleFunction.meta = {
-  url: 'https://github.com/iivanpopov/rofd',
+  url: "https://github.com/iivanpopov/rofd",
 }
 
 export const noModifierClassesPlugin = createPlugin(noModifierClassesRuleName, ruleFunction)

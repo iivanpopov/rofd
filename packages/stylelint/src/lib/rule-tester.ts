@@ -1,6 +1,5 @@
-import type { Plugin, Warning } from 'stylelint'
-
-import stylelint from 'stylelint'
+import type { Plugin, Warning } from "stylelint"
+import stylelint from "stylelint"
 
 export interface LintRuleOptions {
   plugin: Plugin
@@ -20,7 +19,7 @@ export const lintRule = async ({
   ruleName,
   ruleConfig = true,
   code,
-  codeFilename = 'src/common/components/button/button.module.css',
+  codeFilename = "src/common/components/button/button.module.css",
 }: LintRuleOptions): Promise<LintRuleResult> => {
   const result = await stylelint.lint({
     code,

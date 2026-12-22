@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { noTsEnumRule } from './no-ts-enum'
+import { createRuleTester } from "../../lib/rule-tester"
+import { noTsEnumRule } from "./no-ts-enum"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('no-ts-enum', noTsEnumRule, {
+ruleTester.run("no-ts-enum", noTsEnumRule, {
   valid: [
     `
       export const ProductSort = {
@@ -16,14 +15,14 @@ ruleTester.run('no-ts-enum', noTsEnumRule, {
   ],
   invalid: [
     {
-      name: 'standard TS enum',
+      name: "standard TS enum",
       code: 'enum Status { ACTIVE = "active" }',
-      errors: [{ messageId: 'noTsEnum' }],
+      errors: [{ messageId: "noTsEnum" }],
     },
     {
-      name: 'const TS enum',
+      name: "const TS enum",
       code: 'export const enum Role { ADMIN = "admin" }',
-      errors: [{ messageId: 'noTsEnum' }],
+      errors: [{ messageId: "noTsEnum" }],
     },
   ],
 })

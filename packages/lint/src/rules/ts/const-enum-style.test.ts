@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { constEnumStyleRule } from './const-enum-style'
+import { createRuleTester } from "../../lib/rule-tester"
+import { constEnumStyleRule } from "./const-enum-style"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('const-enum-style', constEnumStyleRule, {
+ruleTester.run("const-enum-style", constEnumStyleRule, {
   valid: [
     `
       export const ProductSort = {
@@ -27,31 +26,31 @@ ruleTester.run('const-enum-style', constEnumStyleRule, {
   ],
   invalid: [
     {
-      name: 'camelCase enum keys',
+      name: "camelCase enum keys",
       code: `
         export const ProductSort = {
           priceAsc: 'price_asc',
         } as const
       `,
-      errors: [{ messageId: 'invalidEnumKey' }],
+      errors: [{ messageId: "invalidEnumKey" }],
     },
     {
-      name: 'PascalCase enum values',
+      name: "PascalCase enum values",
       code: `
         export const CourseCategory = {
           GAME_DEV: 'GameDev',
         } as const
       `,
-      errors: [{ messageId: 'invalidEnumValue' }],
+      errors: [{ messageId: "invalidEnumValue" }],
     },
     {
-      name: 'both invalid key and invalid value',
+      name: "both invalid key and invalid value",
       code: `
         export const DeliveryType = {
           SteamKey: 'SteamKey',
         } as const
       `,
-      errors: [{ messageId: 'invalidEnumKey' }, { messageId: 'invalidEnumValue' }],
+      errors: [{ messageId: "invalidEnumKey" }, { messageId: "invalidEnumValue" }],
     },
   ],
 })

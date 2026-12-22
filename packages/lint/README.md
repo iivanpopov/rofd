@@ -13,13 +13,13 @@ pnpm add -D @rofd/lint
 Register the plugin and spread the presets you need in `vite.config.ts`:
 
 ```ts
-import { architectureRules, reactRules, tsRules } from '@rofd/lint/presets'
-import { defineConfig } from 'vite-plus'
+import { architectureRules, reactRules, tsRules } from "@rofd/lint/presets"
+import { defineConfig } from "vite-plus"
 
 export default defineConfig({
   lint: {
-    plugins: ['oxc', 'typescript', 'unicorn', 'react', 'import'],
-    jsPlugins: [{ name: 'rofd', specifier: '@rofd/lint' }],
+    plugins: ["oxc", "typescript", "unicorn", "react", "import"],
+    jsPlugins: [{ name: "rofd", specifier: "@rofd/lint" }],
     rules: {
       ...architectureRules,
       ...tsRules,

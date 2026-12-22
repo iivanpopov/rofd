@@ -1,10 +1,10 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 
-import { productsByCategoryQueryOptions } from '#api/products/category/$slug'
-import { ProductCard } from '#modules/products'
+import { productsByCategoryQueryOptions } from "#api/products/category/$slug"
+import { ProductCard } from "#modules/products"
 
-import styles from './related-products.module.css'
+import styles from "./related-products.module.css"
 
 interface RelatedProductsProps {
   category: string

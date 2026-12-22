@@ -1,14 +1,14 @@
-import { overlays } from '#app/_/lib/overlays'
+import { overlays } from "#app/_/lib/overlays"
 
-import { DeleteProductModal } from './components/delete-product-modal'
-import { ProductFormModal } from './components/product-form-modal'
+import { DeleteProductModal } from "./components/delete-product-modal"
+import { ProductFormModal } from "./components/product-form-modal"
 
 export const Overlays = () => {
   const state = overlays.useState()
 
   if (!state.active) return null
 
-  if (state.active.name === 'createProduct') {
+  if (state.active.name === "createProduct") {
     return (
       <ProductFormModal
         key="create"
@@ -19,7 +19,7 @@ export const Overlays = () => {
     )
   }
 
-  if (state.active.name === 'editProduct') {
+  if (state.active.name === "editProduct") {
     return (
       <ProductFormModal
         key={`edit-${state.active.payload.product.id}`}

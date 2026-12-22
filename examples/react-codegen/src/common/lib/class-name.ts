@@ -3,8 +3,8 @@ export type ClassArray = ClassValue[]
 export type ClassValue = boolean | number | string | ClassArray | ClassDictionary | null | undefined
 
 const normalizeClassValue = (value: ClassValue): string => {
-  if (typeof value === 'string' || typeof value === 'number') return String(value)
-  if (!value || typeof value !== 'object') return ''
+  if (typeof value === "string" || typeof value === "number") return String(value)
+  if (!value || typeof value !== "object") return ""
 
   if (Array.isArray(value)) {
     const classNames: string[] = []
@@ -15,7 +15,7 @@ const normalizeClassValue = (value: ClassValue): string => {
       if (normalizedValue) classNames.push(normalizedValue)
     }
 
-    return classNames.join(' ')
+    return classNames.join(" ")
   }
 
   const classNames: string[] = []
@@ -23,7 +23,7 @@ const normalizeClassValue = (value: ClassValue): string => {
     if (value[className]) classNames.push(className)
   }
 
-  return classNames.join(' ')
+  return classNames.join(" ")
 }
 
 export const cn = (...values: ClassValue[]) => {
@@ -35,5 +35,5 @@ export const cn = (...values: ClassValue[]) => {
     if (normalizedValue) classNames.push(normalizedValue)
   }
 
-  return classNames.join(' ')
+  return classNames.join(" ")
 }

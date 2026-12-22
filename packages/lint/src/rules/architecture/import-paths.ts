@@ -1,19 +1,19 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { createImportSourceVisitor } from '../../lib/imports'
+import { createImportSourceVisitor } from "../../lib/imports"
 import {
   getAppRouteOwner,
   parseModuleReference,
   parseRofdPath,
   resolveImportPath,
-} from '../../lib/paths'
+} from "../../lib/paths"
 
 export const importPathsRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Require # layer aliases for cross-layer, cross-module, and deep app-root imports instead of ../.. ladders.',
+        "Require # layer aliases for cross-layer, cross-module, and deep app-root imports instead of ../.. ladders.",
     },
     messages: {
       preferCrossLayerAlias:
@@ -28,17 +28,17 @@ export const importPathsRule = defineRule({
     return createImportSourceVisitor(({ source, node }) => {
       const importer = parseRofdPath(context.filename)
       if (!importer || !importer.layer) return
-      if (importer.layer === 'gen' || importer.layer === 'test') return
+      if (importer.layer === "gen" || importer.layer === "test") return
 
       const resolved = resolveImportPath(context.filename, source)
-      if (resolved.kind !== 'relative' || !resolved.parsed?.layer) return
+      if (resolved.kind !== "relative" || !resolved.parsed?.layer) return
 
       const target = resolved.parsed
 
       if (target.layer !== importer.layer) {
         context.report({
           node,
-          messageId: 'preferCrossLayerAlias',
+          messageId: "preferCrossLayerAlias",
           data: {
             layer: target.layer,
             source,
@@ -47,13 +47,13 @@ export const importPathsRule = defineRule({
         return
       }
 
-      if (importer.layer === 'modules' && target.layer === 'modules') {
+      if (importer.layer === "modules" && target.layer === "modules") {
         const importerMod = parseModuleReference(importer)
         const targetMod = parseModuleReference(target)
         if (importerMod && targetMod && importerMod.moduleName !== targetMod.moduleName) {
           context.report({
             node,
-            messageId: 'preferCrossModuleAlias',
+            messageId: "preferCrossModuleAlias",
             data: {
               module: targetMod.moduleName,
               source,
@@ -63,20 +63,20 @@ export const importPathsRule = defineRule({
         return
       }
 
-      if (importer.layer === 'app' && target.layer === 'app') {
-        const isTargetAppRootInternal = target.segments[0] === '_'
-        const isImporterInAppRootInternal = importer.segments[0] === '_'
+      if (importer.layer === "app" && target.layer === "app") {
+        const isTargetAppRootInternal = target.segments[0] === "_"
+        const isImporterInAppRootInternal = importer.segments[0] === "_"
         const importerOwner = getAppRouteOwner(importer)
 
         if (
           isTargetAppRootInternal &&
           !isImporterInAppRootInternal &&
-          importerOwner !== '' &&
+          importerOwner !== "" &&
           resolved.parentHops >= 1
         ) {
           context.report({
             node,
-            messageId: 'preferAppRootAlias',
+            messageId: "preferAppRootAlias",
             data: { source },
           })
         }

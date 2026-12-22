@@ -1,6 +1,6 @@
-import { Skeleton } from '#common/components/skeleton'
+import { Skeleton } from "#common/components/skeleton"
 
-import styles from './catalog-categories.module.css'
+import styles from "./catalog-categories.module.css"
 
 const SKELETON_ITEMS = [80, 96, 72, 110, 88, 104, 78]
 

@@ -1,10 +1,10 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions } from "@tanstack/react-query"
 
-import { authMeQueryKey, getAuthMe } from '#api/auth/me'
-import { getApiErrorStatus } from '#api/client'
-import { toResult } from '#common/lib/result'
+import { authMeQueryKey, getAuthMe } from "#api/auth/me"
+import { getApiErrorStatus } from "#api/client"
+import { toResult } from "#common/lib/result"
 
-const AUTH_TOKEN_STORAGE_KEY = 'access_token'
+const AUTH_TOKEN_STORAGE_KEY = "access_token"
 
 export const getAuthToken = () => {
   try {

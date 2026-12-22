@@ -1,22 +1,20 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps } from "react"
+import { createContext, use } from "react"
 
-import { createContext, use } from 'react'
+import StarIcon from "~icons/lucide/star"
 
-import StarIcon from '~icons/lucide/star'
+import type { Product } from "#gen/api/types"
+import { Badge } from "#common/components/badge"
+import { cn } from "#common/lib/class-name"
+import { formatPrice, formatRating, formatSlugLabel } from "#common/lib/format"
 
-import type { Product } from '#gen/api/types'
-
-import { Badge } from '#common/components/badge'
-import { cn } from '#common/lib/class-name'
-import { formatPrice, formatRating, formatSlugLabel } from '#common/lib/format'
-
-import styles from './product-card.module.css'
+import styles from "./product-card.module.css"
 
 const ProductCardContext = createContext<Product>(null!)
 
 const useProductCard = () => use(ProductCardContext)
 
-export interface ProductCardRootProps extends ComponentProps<'article'> {
+export interface ProductCardRootProps extends ComponentProps<"article"> {
   product: Product
 }
 
@@ -28,7 +26,7 @@ const ProductCardRoot = ({ product, className, children, ...props }: ProductCard
   </ProductCardContext>
 )
 
-type ProductCardMediaProps = ComponentProps<'div'>
+type ProductCardMediaProps = ComponentProps<"div">
 
 const ProductCardMedia = ({ className, ...props }: ProductCardMediaProps) => {
   const product = useProductCard()
@@ -37,8 +35,8 @@ const ProductCardMedia = ({ className, ...props }: ProductCardMediaProps) => {
   return (
     <div {...props} className={cn(styles.media, className)}>
       <img
-        src={product.thumbnail ?? ''}
-        alt={product.title ?? ''}
+        src={product.thumbnail ?? ""}
+        alt={product.title ?? ""}
         loading="lazy"
         className={styles.artwork}
       />
@@ -51,20 +49,20 @@ const ProductCardMedia = ({ className, ...props }: ProductCardMediaProps) => {
   )
 }
 
-type ProductCardBodyProps = ComponentProps<'div'>
+type ProductCardBodyProps = ComponentProps<"div">
 
 const ProductCardBody = ({ className, ...props }: ProductCardBodyProps) => (
   <div {...props} className={cn(styles.body, className)} />
 )
 
-type ProductCardMetaProps = ComponentProps<'div'>
+type ProductCardMetaProps = ComponentProps<"div">
 
 const ProductCardMeta = ({ className, ...props }: ProductCardMetaProps) => {
   const product = useProductCard()
 
   return (
     <div {...props} className={cn(styles.meta, className)}>
-      <Badge tone="neutral">{formatSlugLabel(product.category ?? '')}</Badge>
+      <Badge tone="neutral">{formatSlugLabel(product.category ?? "")}</Badge>
       <span className={styles.caption}>
         <StarIcon />
         {formatRating(product.rating ?? 0)}
@@ -73,7 +71,7 @@ const ProductCardMeta = ({ className, ...props }: ProductCardMetaProps) => {
   )
 }
 
-type ProductCardTitleProps = ComponentProps<'h3'>
+type ProductCardTitleProps = ComponentProps<"h3">
 
 const ProductCardTitle = ({ className, children, ...props }: ProductCardTitleProps) => {
   const product = useProductCard()
@@ -85,7 +83,7 @@ const ProductCardTitle = ({ className, children, ...props }: ProductCardTitlePro
   )
 }
 
-type ProductCardDescriptionProps = ComponentProps<'p'>
+type ProductCardDescriptionProps = ComponentProps<"p">
 
 const ProductCardDescription = ({ className, children, ...props }: ProductCardDescriptionProps) => {
   const product = useProductCard()
@@ -97,13 +95,13 @@ const ProductCardDescription = ({ className, children, ...props }: ProductCardDe
   )
 }
 
-type ProductCardFooterProps = ComponentProps<'div'>
+type ProductCardFooterProps = ComponentProps<"div">
 
 const ProductCardFooter = ({ className, ...props }: ProductCardFooterProps) => (
   <div {...props} className={cn(styles.footer, className)} />
 )
 
-type ProductCardPriceProps = ComponentProps<'span'>
+type ProductCardPriceProps = ComponentProps<"span">
 
 const ProductCardPrice = ({ className, children, ...props }: ProductCardPriceProps) => {
   const product = useProductCard()
@@ -115,7 +113,7 @@ const ProductCardPrice = ({ className, children, ...props }: ProductCardPricePro
   )
 }
 
-type ProductCardActionsProps = ComponentProps<'div'>
+type ProductCardActionsProps = ComponentProps<"div">
 
 const ProductCardActions = ({ className, ...props }: ProductCardActionsProps) => (
   <div {...props} className={cn(styles.actions, className)} />

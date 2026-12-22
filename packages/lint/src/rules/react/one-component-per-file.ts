@@ -1,16 +1,15 @@
-import type { ESTree } from 'vite-plus/lint/plugins'
+import type { ESTree } from "vite-plus/lint/plugins"
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { defineRule } from 'vite-plus/lint/plugins'
-
-import { isFunctionNode, unwrapExpression } from '../../lib/ast'
-import { isComponentName, isReactComponentFunction } from '../../lib/react'
+import { isFunctionNode, unwrapExpression } from "../../lib/ast"
+import { isComponentName, isReactComponentFunction } from "../../lib/react"
 
 export const oneComponentPerFileRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Allow at most one exported React component per file (compound components exported as a single namespace object count as one).',
+        "Allow at most one exported React component per file (compound components exported as a single namespace object count as one).",
     },
     messages: {
       multipleExportedComponents:
@@ -32,12 +31,12 @@ export const oneComponentPerFileRule = defineRule({
     ): boolean => {
       if (!isComponentName(name)) return false
       const unwrapped = unwrapExpression(init)
-      if (!unwrapped || unwrapped.type !== 'ObjectExpression') return false
+      if (!unwrapped || unwrapped.type !== "ObjectExpression") return false
       if (unwrapped.properties.length === 0) return false
       return unwrapped.properties.some(
         (prop) =>
-          prop.type === 'Property' &&
-          prop.value.type === 'Identifier' &&
+          prop.type === "Property" &&
+          prop.value.type === "Identifier" &&
           localComponents.has(prop.value.name),
       )
     }
@@ -48,7 +47,7 @@ export const oneComponentPerFileRule = defineRule({
         exportedComponents = []
       },
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier') return
+        if (node.id.type !== "Identifier") return
         const init = unwrapExpression(node.init)
         if (!isFunctionNode(init)) return
         if (isReactComponentFunction(init, node.id.name)) {
@@ -61,33 +60,33 @@ export const oneComponentPerFileRule = defineRule({
           localComponents.add(node.id.name)
         }
       },
-      'Program:exit'(programNode) {
+      "Program:exit"(programNode) {
         for (const stmt of programNode.body) {
-          if (stmt.type !== 'ExportNamedDeclaration') continue
+          if (stmt.type !== "ExportNamedDeclaration") continue
           if (stmt.source) continue
 
-          if (stmt.declaration?.type === 'VariableDeclaration') {
+          if (stmt.declaration?.type === "VariableDeclaration") {
             for (const decl of stmt.declaration.declarations) {
-              if (decl.id.type !== 'Identifier') continue
+              if (decl.id.type !== "Identifier") continue
               const name = decl.id.name
               if (localComponents.has(name) || isCompoundNamespaceObject(name, decl.init)) {
                 registerExportedComponent(name, decl.id)
               }
             }
-          } else if (stmt.declaration?.type === 'FunctionDeclaration' && stmt.declaration.id) {
+          } else if (stmt.declaration?.type === "FunctionDeclaration" && stmt.declaration.id) {
             const name = stmt.declaration.id.name
             if (localComponents.has(name)) {
               registerExportedComponent(name, stmt.declaration.id)
             }
           } else {
             for (const specifier of stmt.specifiers) {
-              if (specifier.exportKind === 'type') continue
+              if (specifier.exportKind === "type") continue
               if (
-                specifier.local.type === 'Identifier' &&
+                specifier.local.type === "Identifier" &&
                 localComponents.has(specifier.local.name)
               ) {
                 const exportedName =
-                  specifier.exported.type === 'Identifier'
+                  specifier.exported.type === "Identifier"
                     ? specifier.exported.name
                     : specifier.local.name
                 registerExportedComponent(exportedName, specifier)
@@ -101,7 +100,7 @@ export const oneComponentPerFileRule = defineRule({
           for (let i = 1; i < exportedComponents.length; i += 1) {
             context.report({
               node: exportedComponents[i].node,
-              messageId: 'multipleExportedComponents',
+              messageId: "multipleExportedComponents",
               data: {
                 first,
                 name: exportedComponents[i].name,

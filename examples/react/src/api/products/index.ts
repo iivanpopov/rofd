@@ -1,8 +1,7 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions } from "@tanstack/react-query"
 
-import type { RequestFetchOptions } from '../_/client'
-
-import { apiClient } from '../_/client'
+import type { RequestFetchOptions } from "../_/client"
+import { apiClient } from "../_/client"
 
 export interface ProductReview {
   rating: number
@@ -37,8 +36,8 @@ export interface ProductsResponse {
 export interface GetProductsQuery {
   limit?: number
   skip?: number
-  sortBy?: 'price' | 'rating' | 'title'
-  order?: 'asc' | 'desc'
+  sortBy?: "price" | "rating" | "title"
+  order?: "asc" | "desc"
 }
 
 interface GetProductsOptions {
@@ -47,10 +46,10 @@ interface GetProductsOptions {
 }
 
 export const getProducts = ({ query, options }: GetProductsOptions = {}) =>
-  apiClient<ProductsResponse>('/products', { ...options, query })
+  apiClient<ProductsResponse>("/products", { ...options, query })
 
-export const productsQueryKey = (params?: Pick<GetProductsOptions, 'query'>) =>
-  params?.query ? (['products', 'list', params.query] as const) : (['products'] as const)
+export const productsQueryKey = (params?: Pick<GetProductsOptions, "query">) =>
+  params?.query ? (["products", "list", params.query] as const) : (["products"] as const)
 
 export const productsQueryOptions = ({ query, options }: GetProductsOptions = {}) =>
   queryOptions({

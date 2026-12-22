@@ -1,11 +1,11 @@
-import { Select as SelectPrimitive } from '@base-ui/react/select'
+import { Select as SelectPrimitive } from "@base-ui/react/select"
 
-import CheckIcon from '~icons/lucide/check'
-import ChevronDownIcon from '~icons/lucide/chevron-down'
+import CheckIcon from "~icons/lucide/check"
+import ChevronDownIcon from "~icons/lucide/chevron-down"
 
-import { mergeClassName } from '../_/class-name'
+import { mergeClassName } from "../_/class-name"
 
-import styles from './select.module.css'
+import styles from "./select.module.css"
 
 const SelectTrigger = ({ className, children, ...props }: SelectPrimitive.Trigger.Props) => (
   <SelectPrimitive.Trigger {...props} className={mergeClassName(styles.trigger, className)}>

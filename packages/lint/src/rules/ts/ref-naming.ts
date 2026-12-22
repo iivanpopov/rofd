@@ -1,13 +1,13 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { getMemberPath, unwrapExpression } from '../../lib/ast'
+import { getMemberPath, unwrapExpression } from "../../lib/ast"
 
 export const refNamingRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Require variables initialized with `useRef()` to end with `Ref` (not `Reference`).',
+        "Require variables initialized with `useRef()` to end with `Ref` (not `Reference`).",
     },
     messages: {
       requireRefSuffix:
@@ -19,32 +19,32 @@ export const refNamingRule = defineRule({
   createOnce(context) {
     return {
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier') return
+        if (node.id.type !== "Identifier") return
         const init = unwrapExpression(node.init)
-        if (!init || init.type !== 'CallExpression') return
+        if (!init || init.type !== "CallExpression") return
 
         const calleePath = getMemberPath(init.callee)
         if (!calleePath) return
         const calleeName = calleePath[calleePath.length - 1]
-        if (calleeName !== 'useRef') return
+        if (calleeName !== "useRef") return
 
         const name = node.id.name
-        if (name.endsWith('Reference')) {
+        if (name.endsWith("Reference")) {
           context.report({
             node: node.id,
-            messageId: 'avoidReferenceSuffix',
+            messageId: "avoidReferenceSuffix",
             data: {
               name,
-              suggested: `${name.slice(0, -'Reference'.length)}Ref`,
+              suggested: `${name.slice(0, -"Reference".length)}Ref`,
             },
           })
           return
         }
 
-        if (!name.endsWith('Ref')) {
+        if (!name.endsWith("Ref")) {
           context.report({
             node: node.id,
-            messageId: 'requireRefSuffix',
+            messageId: "requireRefSuffix",
             data: {
               name,
               suggested: `${name}Ref`,

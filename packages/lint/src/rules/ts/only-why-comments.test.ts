@@ -1,20 +1,19 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { onlyWhyCommentsRule } from './only-why-comments'
+import { createRuleTester } from "../../lib/rule-tester"
+import { onlyWhyCommentsRule } from "./only-why-comments"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('only-why-comments', onlyWhyCommentsRule, {
+ruleTester.run("only-why-comments", onlyWhyCommentsRule, {
   valid: [
     {
-      name: 'line WHY comment is allowed',
+      name: "line WHY comment is allowed",
       code: `
         // WHY: TanStack Router throws plain redirect objects
         export const guard = () => null
       `,
     },
     {
-      name: 'JSX block WHY comment is allowed',
+      name: "JSX block WHY comment is allowed",
       code: `
         export const View = () => (
           <div>
@@ -25,7 +24,7 @@ ruleTester.run('only-why-comments', onlyWhyCommentsRule, {
       `,
     },
     {
-      name: 'TypeScript and linter directives are allowed',
+      name: "TypeScript and linter directives are allowed",
       code: `
         /// <reference types="vite/client" />
         // @ts-expect-error testing invalid input
@@ -36,31 +35,31 @@ ruleTester.run('only-why-comments', onlyWhyCommentsRule, {
   ],
   invalid: [
     {
-      name: 'ordinary line comment is forbidden',
+      name: "ordinary line comment is forbidden",
       code: `
         // fetch user data
         export const fetchUser = () => null
       `,
-      errors: [{ messageId: 'onlyWhyComment' }],
+      errors: [{ messageId: "onlyWhyComment" }],
     },
     {
-      name: 'JSDoc comment is forbidden',
+      name: "JSDoc comment is forbidden",
       code: `
         /** Formats a date string */
         export const formatDate = () => ''
       `,
-      errors: [{ messageId: 'onlyWhyComment' }],
+      errors: [{ messageId: "onlyWhyComment" }],
     },
     {
-      name: 'block comment without WHY is forbidden',
+      name: "block comment without WHY is forbidden",
       code: `
         /* temporary workaround */
         export const value = 1
       `,
-      errors: [{ messageId: 'onlyWhyComment' }],
+      errors: [{ messageId: "onlyWhyComment" }],
     },
     {
-      name: 'JSX comment without WHY is forbidden',
+      name: "JSX comment without WHY is forbidden",
       code: `
         export const View = () => (
           <div>
@@ -69,15 +68,15 @@ ruleTester.run('only-why-comments', onlyWhyCommentsRule, {
           </div>
         )
       `,
-      errors: [{ messageId: 'onlyWhyComment' }],
+      errors: [{ messageId: "onlyWhyComment" }],
     },
     {
-      name: 'empty WHY comment without reason is forbidden',
+      name: "empty WHY comment without reason is forbidden",
       code: `
         // WHY:
         export const value = 1
       `,
-      errors: [{ messageId: 'onlyWhyComment' }],
+      errors: [{ messageId: "onlyWhyComment" }],
     },
   ],
 })

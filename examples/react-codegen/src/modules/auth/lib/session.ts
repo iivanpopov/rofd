@@ -1,11 +1,11 @@
-import { getApiErrorStatus } from '@iivanpopov/kubb/client'
-import { queryOptions } from '@tanstack/react-query'
+import { getApiErrorStatus } from "@iivanpopov/kubb/client"
+import { queryOptions } from "@tanstack/react-query"
 
-import { toResult } from '#common/lib/result'
-import { authMe } from '#gen/api/client'
-import { authMeQueryKey } from '#gen/api/queries'
+import { toResult } from "#common/lib/result"
+import { authMe } from "#gen/api/client"
+import { authMeQueryKey } from "#gen/api/queries"
 
-const AUTH_TOKEN_STORAGE_KEY = 'access_token'
+const AUTH_TOKEN_STORAGE_KEY = "access_token"
 
 export const getAuthToken = () => {
   try {

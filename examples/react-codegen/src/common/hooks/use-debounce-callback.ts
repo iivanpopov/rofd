@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from "react"
 
 export type DebouncedCallback<Params extends unknown[]> = ((...args: Params) => void) & {
   cancel: () => void

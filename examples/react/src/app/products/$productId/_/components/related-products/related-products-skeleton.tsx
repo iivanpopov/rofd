@@ -1,6 +1,6 @@
-import { Skeleton } from '#common/components/skeleton'
+import { Skeleton } from "#common/components/skeleton"
 
-import styles from './related-products.module.css'
+import styles from "./related-products.module.css"
 
 const PLACEHOLDERS = [0, 1, 2, 3]
 

@@ -1,8 +1,8 @@
-import { Tabs as TabsPrimitive } from '@base-ui/react/tabs'
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 
-import { mergeClassName } from '../_/class-name'
+import { mergeClassName } from "../_/class-name"
 
-import styles from './tabs.module.css'
+import styles from "./tabs.module.css"
 
 const TabsRoot = ({ className, ...props }: TabsPrimitive.Root.Props) => (
   <TabsPrimitive.Root {...props} className={mergeClassName(styles.root, className)} />

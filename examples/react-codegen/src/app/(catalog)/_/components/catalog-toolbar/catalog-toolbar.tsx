@@ -1,17 +1,16 @@
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent } from "react"
+import { getRouteApi } from "@tanstack/react-router"
+import { useState } from "react"
 
-import { getRouteApi } from '@tanstack/react-router'
-import { useState } from 'react'
+import { Input } from "#common/components/input"
+import { Select } from "#common/components/select"
+import { useDebounceCallback } from "#common/hooks/use-debounce-callback"
 
-import { Input } from '#common/components/input'
-import { Select } from '#common/components/select'
-import { useDebounceCallback } from '#common/hooks/use-debounce-callback'
+import { PRODUCT_SORT_VIEW, ProductSort } from "../../constants/product-sort"
 
-import { PRODUCT_SORT_VIEW, ProductSort } from '../../constants/product-sort'
+import styles from "./catalog-toolbar.module.css"
 
-import styles from './catalog-toolbar.module.css'
-
-const catalogRoute = getRouteApi('/(catalog)/')
+const catalogRoute = getRouteApi("/(catalog)/")
 const SORT_OPTIONS = Object.values(ProductSort)
 
 export const CatalogToolbar = () => {
@@ -26,7 +25,7 @@ export const CatalogToolbar = () => {
       search: (previous) => ({
         ...previous,
         q: trimmedQuery,
-        category: trimmedQuery.length > 0 ? '' : previous.category,
+        category: trimmedQuery.length > 0 ? "" : previous.category,
         page: 1,
       }),
     })

@@ -1,16 +1,16 @@
-import { createFileRoute } from '@tanstack/react-router'
-import * as v from 'valibot'
+import { createFileRoute } from "@tanstack/react-router"
+import * as v from "valibot"
 
-import { Button } from '#common/components/button'
-import { Field } from '#common/components/field'
-import { Input } from '#common/components/input'
+import { Button } from "#common/components/button"
+import { Field } from "#common/components/field"
+import { Input } from "#common/components/input"
 
-import { useLoginForm } from './_/hooks/use-login-form'
+import { useLoginForm } from "./_/hooks/use-login-form"
 
-import styles from './index.module.css'
+import styles from "./index.module.css"
 
 const loginSearchSchema = v.object({
-  redirect: v.optional(v.fallback(v.string(), '')),
+  redirect: v.optional(v.fallback(v.string(), "")),
 })
 
 const LoginPage = () => {
@@ -31,7 +31,7 @@ const LoginPage = () => {
               autoComplete="username"
               isInvalid={!!features.form.formState.errors.username}
               placeholder="emilys"
-              {...features.form.register('username')}
+              {...features.form.register("username")}
             />
             <Field.Error>{features.form.formState.errors.username?.message}</Field.Error>
           </Field.Root>
@@ -43,7 +43,7 @@ const LoginPage = () => {
               autoComplete="current-password"
               isInvalid={!!features.form.formState.errors.password}
               placeholder="emilyspass"
-              {...features.form.register('password')}
+              {...features.form.register("password")}
             />
             <Field.Error>{features.form.formState.errors.password?.message}</Field.Error>
           </Field.Root>
@@ -68,7 +68,7 @@ const LoginPage = () => {
   )
 }
 
-export const Route = createFileRoute('/_auth/login/')({
+export const Route = createFileRoute("/_auth/login/")({
   validateSearch: loginSearchSchema,
   component: LoginPage,
 })

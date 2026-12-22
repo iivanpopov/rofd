@@ -1,14 +1,13 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps } from "react"
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
-import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
+import XIcon from "~icons/lucide/x"
 
-import XIcon from '~icons/lucide/x'
+import { cn } from "#common/lib/class-name"
 
-import { cn } from '#common/lib/class-name'
+import { mergeClassName } from "../_/class-name"
 
-import { mergeClassName } from '../_/class-name'
-
-import styles from './dialog.module.css'
+import styles from "./dialog.module.css"
 
 const DialogRoot = (props: DialogPrimitive.Root.Props) => <DialogPrimitive.Root {...props} />
 
@@ -29,13 +28,13 @@ const DialogContent = ({ className, children, ...props }: DialogContentProps) =>
   </DialogPrimitive.Portal>
 )
 
-type DialogHeaderProps = ComponentProps<'div'>
+type DialogHeaderProps = ComponentProps<"div">
 
 const DialogHeader = ({ className, ...props }: DialogHeaderProps) => (
   <div {...props} className={cn(styles.header, className)} />
 )
 
-type DialogHeadingProps = ComponentProps<'div'>
+type DialogHeadingProps = ComponentProps<"div">
 
 const DialogHeading = ({ className, ...props }: DialogHeadingProps) => (
   <div {...props} className={cn(styles.heading, className)} />
@@ -62,7 +61,7 @@ const DialogClose = ({ className, children, ...props }: DialogPrimitive.Close.Pr
   </DialogPrimitive.Close>
 )
 
-type DialogFooterProps = ComponentProps<'div'>
+type DialogFooterProps = ComponentProps<"div">
 
 const DialogFooter = ({ className, ...props }: DialogFooterProps) => (
   <div {...props} className={cn(styles.footer, className)} />

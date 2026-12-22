@@ -1,32 +1,31 @@
-import type { ESTree } from 'vite-plus/lint/plugins'
+import type { ESTree } from "vite-plus/lint/plugins"
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { defineRule } from 'vite-plus/lint/plugins'
-
-import { getStaticKeyName } from '../../lib/ast'
+import { getStaticKeyName } from "../../lib/ast"
 
 const PASCAL_CASE_WITH_LOWER = /^[A-Z][a-zA-Z0-9]*$/
 const SCREAMING_SNAKE_CASE = /^[A-Z][A-Z0-9_]*$/
 const LOWERCASE_VALUE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/
 
 const isAsConstObject = (node: ESTree.Node | null | undefined): ESTree.ObjectExpression | null => {
-  if (!node || node.type !== 'TSAsExpression') return null
+  if (!node || node.type !== "TSAsExpression") return null
   const annotation = node.typeAnnotation
   const isConstAssertion =
-    annotation.type === 'TSTypeReference' &&
-    annotation.typeName.type === 'Identifier' &&
-    annotation.typeName.name === 'const'
+    annotation.type === "TSTypeReference" &&
+    annotation.typeName.type === "Identifier" &&
+    annotation.typeName.name === "const"
 
   if (!isConstAssertion) return null
-  if (node.expression.type !== 'ObjectExpression') return null
+  if (node.expression.type !== "ObjectExpression") return null
   return node.expression
 }
 
 export const constEnumStyleRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Enforce SCREAMING_SNAKE_CASE keys and lowercase snake_case/kebab-case values on PascalCase `as const` enum objects.',
+        "Enforce SCREAMING_SNAKE_CASE keys and lowercase snake_case/kebab-case values on PascalCase `as const` enum objects.",
     },
     messages: {
       invalidEnumKey: "Key '{{key}}' in enum object '{{name}}' must be SCREAMING_SNAKE_CASE.",
@@ -37,7 +36,7 @@ export const constEnumStyleRule = defineRule({
   createOnce(context) {
     return {
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier') return
+        if (node.id.type !== "Identifier") return
         const name = node.id.name
         if (!PASCAL_CASE_WITH_LOWER.test(name) || !/[a-z]/.test(name)) return
 
@@ -52,8 +51,8 @@ export const constEnumStyleRule = defineRule({
         }[] = []
 
         for (const prop of objectExpr.properties) {
-          if (prop.type !== 'Property' || prop.method || prop.kind !== 'init') return
-          if (prop.value.type !== 'Literal' || typeof prop.value.value !== 'string') return
+          if (prop.type !== "Property" || prop.method || prop.kind !== "init") return
+          if (prop.value.type !== "Literal" || typeof prop.value.value !== "string") return
           const key = getStaticKeyName(prop.key)
           if (!key) return
           stringProps.push({
@@ -68,14 +67,14 @@ export const constEnumStyleRule = defineRule({
           if (!SCREAMING_SNAKE_CASE.test(key)) {
             context.report({
               node: keyNode,
-              messageId: 'invalidEnumKey',
+              messageId: "invalidEnumKey",
               data: { key, name },
             })
           }
           if (!LOWERCASE_VALUE.test(value)) {
             context.report({
               node: valueNode,
-              messageId: 'invalidEnumValue',
+              messageId: "invalidEnumValue",
               data: { value, name },
             })
           }

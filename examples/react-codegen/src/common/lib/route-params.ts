@@ -1,5 +1,5 @@
-import { notFound } from '@tanstack/react-router'
-import * as v from 'valibot'
+import { notFound } from "@tanstack/react-router"
+import * as v from "valibot"
 
 export const createRouteParams = <
   TInput extends Record<string, string>,

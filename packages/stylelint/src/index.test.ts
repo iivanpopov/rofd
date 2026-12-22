@@ -1,27 +1,26 @@
-import stylelint from 'stylelint'
-import { expect, it } from 'vite-plus/test'
+import stylelint from "stylelint"
+import { expect, it } from "vite-plus/test"
 
-import defaultPlugins from './plugins'
+import defaultConfig, { config, defineConfig, plugins, rules } from "./index"
+import defaultPlugins from "./plugins"
 
-import defaultConfig, { config, defineConfig, plugins, rules } from './index'
-
-it('exports all custom rofd/* stylelint plugins matching rules and default config', () => {
+it("exports all custom rofd/* stylelint plugins matching rules and default config", () => {
   expect(defaultConfig).toBe(config)
   expect(defaultPlugins).toBe(plugins)
 
   const pluginNames = plugins
-    .map((plugin) => ('ruleName' in plugin ? plugin.ruleName : (plugin.default?.ruleName ?? '')))
+    .map((plugin) => ("ruleName" in plugin ? plugin.ruleName : (plugin.default?.ruleName ?? "")))
     .sort()
   const configRofdRules = Object.keys(rules)
-    .filter((name) => name.startsWith('rofd/'))
+    .filter((name) => name.startsWith("rofd/"))
     .sort()
 
   expect(configRofdRules).toEqual(pluginNames)
 })
 
-it('default config and defineConfig validate compliant CSS Modules and catch violations', async () => {
+it("default config and defineConfig validate compliant CSS Modules and catch violations", async () => {
   const valid = await stylelint.lint({
-    codeFilename: 'src/common/components/button/button.module.css',
+    codeFilename: "src/common/components/button/button.module.css",
     config: defaultConfig,
     code: `
       .root {
@@ -44,7 +43,7 @@ it('default config and defineConfig validate compliant CSS Modules and catch vio
   expect(valid.results[0].warnings).toEqual([])
 
   const invalid = await stylelint.lint({
-    codeFilename: 'src/common/components/button/button.module.css',
+    codeFilename: "src/common/components/button/button.module.css",
     config: defineConfig(),
     code: `
       .button {
@@ -68,8 +67,8 @@ it('default config and defineConfig validate compliant CSS Modules and catch vio
   })
 
   const ruleIds = invalid.results[0].warnings.map((warning) => warning.rule)
-  expect(ruleIds).toContain('rofd/no-raw-color')
-  expect(ruleIds).toContain('rofd/canonical-class-names')
-  expect(ruleIds).toContain('rofd/no-modifier-classes')
-  expect(ruleIds).toContain('rofd/data-attribute-style')
+  expect(ruleIds).toContain("rofd/no-raw-color")
+  expect(ruleIds).toContain("rofd/canonical-class-names")
+  expect(ruleIds).toContain("rofd/no-modifier-classes")
+  expect(ruleIds).toContain("rofd/data-attribute-style")
 })

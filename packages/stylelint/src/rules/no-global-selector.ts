@@ -1,15 +1,14 @@
-import type { Rule } from 'stylelint'
+import type { Rule } from "stylelint"
+import stylelint from "stylelint"
 
-import stylelint from 'stylelint'
-
-import { extractGlobalPseudos, isCssModuleFile } from '../lib/selectors'
+import { extractGlobalPseudos, isCssModuleFile } from "../lib/selectors"
 
 const {
   createPlugin,
   utils: { report, ruleMessages, validateOptions },
 } = stylelint
 
-export const noGlobalSelectorRuleName = 'rofd/no-global-selector'
+export const noGlobalSelectorRuleName = "rofd/no-global-selector"
 
 export const noGlobalSelectorMessages = ruleMessages(noGlobalSelectorRuleName, {
   rejected: () =>
@@ -44,7 +43,7 @@ const ruleFunction: Rule = (primary) => {
 ruleFunction.ruleName = noGlobalSelectorRuleName
 ruleFunction.messages = noGlobalSelectorMessages
 ruleFunction.meta = {
-  url: 'https://github.com/iivanpopov/rofd',
+  url: "https://github.com/iivanpopov/rofd",
 }
 
 export const noGlobalSelectorPlugin = createPlugin(noGlobalSelectorRuleName, ruleFunction)

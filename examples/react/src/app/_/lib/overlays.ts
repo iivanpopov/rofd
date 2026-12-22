@@ -1,6 +1,5 @@
-import type { Product } from '#api/products'
-
-import { createStore } from '#common/lib/store'
+import type { Product } from "#api/products"
+import { createStore } from "#common/lib/store"
 
 interface OverlayPayloads {
   createProduct: undefined
@@ -9,9 +8,9 @@ interface OverlayPayloads {
 }
 
 type ActiveOverlay =
-  | { name: 'createProduct'; payload: undefined }
-  | { name: 'editProduct'; payload: OverlayPayloads['editProduct'] }
-  | { name: 'deleteProduct'; payload: OverlayPayloads['deleteProduct'] }
+  | { name: "createProduct"; payload: undefined }
+  | { name: "editProduct"; payload: OverlayPayloads["editProduct"] }
+  | { name: "deleteProduct"; payload: OverlayPayloads["deleteProduct"] }
 
 interface OverlayState {
   active: ActiveOverlay | null

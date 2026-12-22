@@ -1,13 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from "@tanstack/react-query"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
-import { authMeQueryKey } from '#api/auth/me'
-import { Badge } from '#common/components/badge'
-import { Button } from '#common/components/button'
-import { toast } from '#common/components/toast'
-import { clearAuthToken } from '#modules/auth'
+import { authMeQueryKey } from "#api/auth/me"
+import { Badge } from "#common/components/badge"
+import { Button } from "#common/components/button"
+import { toast } from "#common/components/toast"
+import { clearAuthToken } from "#modules/auth"
 
-import styles from './index.module.css'
+import styles from "./index.module.css"
 
 const ProfilePage = () => {
   const routeContext = Route.useRouteContext()
@@ -20,8 +20,8 @@ const ProfilePage = () => {
     clearAuthToken()
     queryClient.clear()
     queryClient.setQueryData(authMeQueryKey(), null)
-    toast.add({ title: 'Signed out', type: 'info' })
-    await navigate({ to: '/' })
+    toast.add({ title: "Signed out", type: "info" })
+    await navigate({ to: "/" })
   }
 
   return (
@@ -50,6 +50,6 @@ const ProfilePage = () => {
   )
 }
 
-export const Route = createFileRoute('/_authorized/profile/')({
+export const Route = createFileRoute("/_authorized/profile/")({
   component: ProfilePage,
 })

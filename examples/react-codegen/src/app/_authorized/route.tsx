@@ -1,18 +1,18 @@
-import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
-import { sessionQueryOptions } from '#modules/auth'
+import { sessionQueryOptions } from "#modules/auth"
 
 const AuthorizedLayout = () => <Outlet />
 
-export const Route = createFileRoute('/_authorized')({
+export const Route = createFileRoute("/_authorized")({
   beforeLoad: async ({ context, location }) => {
     const user = await context.queryClient.query({
       ...sessionQueryOptions(),
-      staleTime: 'static',
+      staleTime: "static",
     })
     if (!user) {
       throw redirect({
-        to: '/login',
+        to: "/login",
         search: { redirect: location.href },
       })
     }

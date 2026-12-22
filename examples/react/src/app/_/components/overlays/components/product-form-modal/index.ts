@@ -1,1 +1,1 @@
-export { ProductFormModal } from './product-form-modal'
+export { ProductFormModal } from "./product-form-modal"

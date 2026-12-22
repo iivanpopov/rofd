@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { modelHookStructureRule } from './model-hook-structure'
+import { createRuleTester } from "../../lib/rule-tester"
+import { modelHookStructureRule } from "./model-hook-structure"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('model-hook-structure', modelHookStructureRule, {
+ruleTester.run("model-hook-structure", modelHookStructureRule, {
   valid: [
     `
       export const useProfilePage = () => {
@@ -33,7 +32,7 @@ ruleTester.run('model-hook-structure', modelHookStructureRule, {
   ],
   invalid: [
     {
-      name: 'out-of-order groups in model hook return',
+      name: "out-of-order groups in model hook return",
       code: `
         export const useLoginForm = () => {
           return {
@@ -43,10 +42,10 @@ ruleTester.run('model-hook-structure', modelHookStructureRule, {
           }
         }
       `,
-      errors: [{ messageId: 'invalidGroupOrder' }],
+      errors: [{ messageId: "invalidGroupOrder" }],
     },
     {
-      name: 'unknown top-level key in model hook return',
+      name: "unknown top-level key in model hook return",
       code: `
         export const useProfilePage = () => {
           return {
@@ -56,17 +55,17 @@ ruleTester.run('model-hook-structure', modelHookStructureRule, {
           }
         }
       `,
-      errors: [{ messageId: 'unknownModelGroup' }],
+      errors: [{ messageId: "unknownModelGroup" }],
     },
     {
-      name: 'out-of-order groups in model hook destructuring',
+      name: "out-of-order groups in model hook destructuring",
       code: `
         const LoginPage = () => {
           const { state, features, functions } = useLoginForm()
           return <div />
         }
       `,
-      errors: [{ messageId: 'invalidGroupOrder' }],
+      errors: [{ messageId: "invalidGroupOrder" }],
     },
   ],
 })

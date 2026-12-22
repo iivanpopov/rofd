@@ -1,11 +1,9 @@
-import type { Rule } from 'vite-plus/lint/plugins'
+import type { Rule } from "vite-plus/lint/plugins"
+import { RuleTester } from "vite-plus/lint/plugins-dev"
+import { expect, it } from "vite-plus/test"
 
-import { RuleTester } from 'vite-plus/lint/plugins-dev'
-import { expect, it } from 'vite-plus/test'
-
-import type { ImportSourceInfo } from './imports'
-
-import { createImportSourceVisitor } from './imports'
+import type { ImportSourceInfo } from "./imports"
+import { createImportSourceVisitor } from "./imports"
 
 const collectImportsFromCode = (code: string): ImportSourceInfo[] => {
   const collected: ImportSourceInfo[] = []
@@ -29,11 +27,11 @@ const collectImportsFromCode = (code: string): ImportSourceInfo[] => {
     }
 
     const tester = new RuleTester({
-      languageOptions: { parserOptions: { lang: 'tsx' } },
+      languageOptions: { parserOptions: { lang: "tsx" } },
     })
 
-    tester.run('collect-imports', rule, {
-      valid: [{ code, filename: '/project/src/app/index.tsx' }],
+    tester.run("collect-imports", rule, {
+      valid: [{ code, filename: "/project/src/app/index.tsx" }],
       invalid: [],
     })
   } finally {
@@ -44,7 +42,7 @@ const collectImportsFromCode = (code: string): ImportSourceInfo[] => {
   return collected
 }
 
-it('createImportSourceVisitor extracts static, type-only, re-export, dynamic, and TS import() sources', () => {
+it("createImportSourceVisitor extracts static, type-only, re-export, dynamic, and TS import() sources", () => {
   const imports = collectImportsFromCode(`
     import { Button } from '#common/components/button'
     import type { Product } from '#api/products'
@@ -62,17 +60,17 @@ it('createImportSourceVisitor extracts static, type-only, re-export, dynamic, an
       isTypeOnly: item.isTypeOnly,
     })),
   ).toEqual([
-    { source: '#common/components/button', kind: 'import', isTypeOnly: false },
-    { source: '#api/products', kind: 'import', isTypeOnly: true },
-    { source: './components/product-card', kind: 'export-named', isTypeOnly: false },
-    { source: '#api/auth/me', kind: 'export-named', isTypeOnly: true },
-    { source: './constants', kind: 'export-all', isTypeOnly: false },
-    { source: '#modules/auth', kind: 'dynamic-import', isTypeOnly: false },
-    { source: '#modules/products', kind: 'ts-import-type', isTypeOnly: true },
+    { source: "#common/components/button", kind: "import", isTypeOnly: false },
+    { source: "#api/products", kind: "import", isTypeOnly: true },
+    { source: "./components/product-card", kind: "export-named", isTypeOnly: false },
+    { source: "#api/auth/me", kind: "export-named", isTypeOnly: true },
+    { source: "./constants", kind: "export-all", isTypeOnly: false },
+    { source: "#modules/auth", kind: "dynamic-import", isTypeOnly: false },
+    { source: "#modules/products", kind: "ts-import-type", isTypeOnly: true },
   ])
 })
 
-it('createImportSourceVisitor ignores non-literal dynamic imports and local exports without source', () => {
+it("createImportSourceVisitor ignores non-literal dynamic imports and local exports without source", () => {
   const imports = collectImportsFromCode(`
     export const x = 1
     const load = (name: string) => import(name)

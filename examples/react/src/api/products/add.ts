@@ -1,8 +1,6 @@
-import type { RequestFetchOptions } from '../_/client'
-
-import { apiClient } from '../_/client'
-
-import type { Product } from './index'
+import type { RequestFetchOptions } from "../_/client"
+import type { Product } from "./index"
+import { apiClient } from "../_/client"
 
 export interface AddProductBody {
   title: string
@@ -17,8 +15,8 @@ interface PostProductsAddOptions {
 }
 
 export const postProductsAdd = ({ body, options }: PostProductsAddOptions) =>
-  apiClient<Product>('/products/add', {
+  apiClient<Product>("/products/add", {
     ...options,
-    method: 'POST',
+    method: "POST",
     body,
   })

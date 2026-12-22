@@ -1,9 +1,8 @@
-import type { QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from "@tanstack/react-query"
+import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router"
 
-import { createRootRouteWithContext, Link, Outlet } from '@tanstack/react-router'
-
-import { Overlays } from './_/components/overlays'
-import { Shell } from './_/components/shell'
+import { Overlays } from "./_/components/overlays"
+import { Shell } from "./_/components/shell"
 
 interface RouterContext {
   queryClient: QueryClient

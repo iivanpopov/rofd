@@ -1,3 +1,3 @@
 export default {
-  extends: ['@rofd/stylelint'],
+  extends: ["@rofd/stylelint"],
 }

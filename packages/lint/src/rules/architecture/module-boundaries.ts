@@ -1,16 +1,16 @@
-import fs from 'node:fs'
-import path from 'node:path'
+import fs from "node:fs"
+import path from "node:path"
 
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { createImportSourceVisitor } from '../../lib/imports'
+import { createImportSourceVisitor } from "../../lib/imports"
 import {
   findDeepSliceEntityTarget,
   isIndexFileName,
   parseModuleReference,
   parseRofdPath,
   resolveImportPath,
-} from '../../lib/paths'
+} from "../../lib/paths"
 
 interface ModuleBoundariesOptions {
   transitModules?: string[]
@@ -22,8 +22,8 @@ const isTransitFamily = (
   configured: ReadonlySet<string>,
 ): boolean => {
   if (configured.has(moduleName)) return true
-  if (!projectRoot || projectRoot === '/') return false
-  const internalDir = path.join(projectRoot, 'src', 'modules', moduleName, '_')
+  if (!projectRoot || projectRoot === "/") return false
+  const internalDir = path.join(projectRoot, "src", "modules", moduleName, "_")
   try {
     return fs.existsSync(internalDir)
   } catch {
@@ -33,18 +33,18 @@ const isTransitFamily = (
 
 export const moduleBoundariesRule = defineRule({
   meta: {
-    type: 'problem',
+    type: "problem",
     docs: {
       description:
-        'Enforce public index.ts entry points for modules, submodules, and multi-file slice entities.',
+        "Enforce public index.ts entry points for modules, submodules, and multi-file slice entities.",
     },
     schema: [
       {
-        type: 'object',
+        type: "object",
         properties: {
           transitModules: {
-            type: 'array',
-            items: { type: 'string' },
+            type: "array",
+            items: { type: "string" },
           },
         },
         additionalProperties: false,
@@ -67,12 +67,12 @@ export const moduleBoundariesRule = defineRule({
     return createImportSourceVisitor(({ source, node }) => {
       const importer = parseRofdPath(context.filename)
       if (!importer) return
-      if (importer.layer === 'gen' || importer.layer === 'test') return
+      if (importer.layer === "gen" || importer.layer === "test") return
 
       const resolved = resolveImportPath(context.filename, source)
       if (!resolved.parsed) return
 
-      if (resolved.parsed.layer === 'modules') {
+      if (resolved.parsed.layer === "modules") {
         const targetRef = parseModuleReference(resolved.parsed)
         if (!targetRef) return
 
@@ -83,7 +83,7 @@ export const moduleBoundariesRule = defineRule({
           const importerRef = parseModuleReference(importer)
           const isSameFamily = importerRef?.moduleName === targetRef.moduleName
           const entrySegment = targetRef.innerSegments[0]
-          if (!entrySegment || entrySegment === '_') return
+          if (!entrySegment || entrySegment === "_") return
 
           const isSameEntry = isSameFamily && importerRef.innerSegments[0] === entrySegment
 
@@ -92,7 +92,7 @@ export const moduleBoundariesRule = defineRule({
             if (deepEntity) {
               context.report({
                 node,
-                messageId: 'deepSliceEntityImport',
+                messageId: "deepSliceEntityImport",
                 data: {
                   source,
                   slice: deepEntity.slice,
@@ -110,7 +110,7 @@ export const moduleBoundariesRule = defineRule({
           if (!isEntryPublic) {
             context.report({
               node,
-              messageId: 'deepTransitImport',
+              messageId: "deepTransitImport",
               data: {
                 source,
                 module: targetRef.moduleName,
@@ -128,7 +128,7 @@ export const moduleBoundariesRule = defineRule({
           if (targetRef.submodulePath.length > 0) {
             context.report({
               node,
-              messageId: 'directSubmoduleImport',
+              messageId: "directSubmoduleImport",
               data: {
                 source,
                 module: targetRef.moduleName,
@@ -140,7 +140,7 @@ export const moduleBoundariesRule = defineRule({
           if (!targetRef.isIndexEntry) {
             context.report({
               node,
-              messageId: 'deepModuleImport',
+              messageId: "deepModuleImport",
               data: {
                 source,
                 module: targetRef.moduleName,
@@ -169,7 +169,7 @@ export const moduleBoundariesRule = defineRule({
           if (!isDirectChildOfImporter || !targetRef.isIndexEntry) {
             context.report({
               node,
-              messageId: 'deepSubmoduleImport',
+              messageId: "deepSubmoduleImport",
               data: {
                 source,
                 submodule: targetSub[targetSub.length - 1],
@@ -184,7 +184,7 @@ export const moduleBoundariesRule = defineRule({
       if (deepEntity) {
         context.report({
           node,
-          messageId: 'deepSliceEntityImport',
+          messageId: "deepSliceEntityImport",
           data: {
             source,
             slice: deepEntity.slice,

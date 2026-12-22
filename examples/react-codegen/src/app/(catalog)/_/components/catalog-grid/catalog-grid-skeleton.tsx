@@ -1,6 +1,6 @@
-import { Skeleton } from '#common/components/skeleton'
+import { Skeleton } from "#common/components/skeleton"
 
-import styles from './catalog-grid.module.css'
+import styles from "./catalog-grid.module.css"
 
 const SKELETON_COUNT = 8
 

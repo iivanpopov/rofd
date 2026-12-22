@@ -16,7 +16,7 @@ Extend `@rofd/stylelint` in `stylelint.config.js`:
 
 ```js
 export default {
-  extends: ['@rofd/stylelint'],
+  extends: ["@rofd/stylelint"],
 }
 ```
 
@@ -25,11 +25,11 @@ export default {
 Use `defineConfig` to change rules or add overrides:
 
 ```js
-import { defineConfig } from '@rofd/stylelint'
+import { defineConfig } from "@rofd/stylelint"
 
 export default defineConfig({
   rules: {
-    'rofd/no-raw-color': null,
+    "rofd/no-raw-color": null,
   },
 })
 ```
@@ -39,7 +39,7 @@ export default defineConfig({
 Import `@rofd/stylelint/plugins` if you do not want `stylelint-config-standard` or `stylelint-config-recess-order`:
 
 ```js
-import plugins, { rules } from '@rofd/stylelint/plugins'
+import plugins, { rules } from "@rofd/stylelint/plugins"
 
 export default {
   plugins,

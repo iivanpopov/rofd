@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { handlerNamingRule } from './handler-naming'
+import { createRuleTester } from "../../lib/rule-tester"
+import { handlerNamingRule } from "./handler-naming"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('handler-naming', handlerNamingRule, {
+ruleTester.run("handler-naming", handlerNamingRule, {
   valid: [
     `
       interface ModalProps {
@@ -30,35 +29,35 @@ ruleTester.run('handler-naming', handlerNamingRule, {
   ],
   invalid: [
     {
-      name: 'handleX in component Props interface',
+      name: "handleX in component Props interface",
       code: `
         interface ModalProps {
           handleClose: () => void
         }
       `,
-      errors: [{ messageId: 'useOnForContract' }],
+      errors: [{ messageId: "useOnForContract" }],
     },
     {
-      name: 'handleX in Options type',
+      name: "handleX in Options type",
       code: `
         type UseAuthOptions = {
           handleLogout?: () => void
         }
       `,
-      errors: [{ messageId: 'useOnForContract' }],
+      errors: [{ messageId: "useOnForContract" }],
     },
     {
-      name: 'local onX handler inside component',
+      name: "local onX handler inside component",
       code: `
         const Modal = () => {
           const onClick = () => {}
           return <button onClick={onClick} />
         }
       `,
-      errors: [{ messageId: 'useHandleForFunction' }],
+      errors: [{ messageId: "useHandleForFunction" }],
     },
     {
-      name: 'onX inside model hook functions group',
+      name: "onX inside model hook functions group",
       code: `
         const useProfilePage = () => {
           const onSave = () => {}
@@ -67,7 +66,7 @@ ruleTester.run('handler-naming', handlerNamingRule, {
           }
         }
       `,
-      errors: [{ messageId: 'useHandleForFunction' }, { messageId: 'useHandleForFunction' }],
+      errors: [{ messageId: "useHandleForFunction" }, { messageId: "useHandleForFunction" }],
     },
   ],
 })

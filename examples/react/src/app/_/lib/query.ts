@@ -1,7 +1,7 @@
-import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
 
-import { getApiErrorMessage, getApiErrorStatus } from '#api/client'
-import { toast } from '#common/components/toast'
+import { getApiErrorMessage, getApiErrorStatus } from "#api/client"
+import { toast } from "#common/components/toast"
 
 export const createQueryClient = () =>
   new QueryClient({
@@ -18,13 +18,13 @@ export const createQueryClient = () =>
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (query.state.data) return
-        toast.add({ title: getApiErrorMessage(error), type: 'danger' })
+        toast.add({ title: getApiErrorMessage(error), type: "danger" })
       },
     }),
     mutationCache: new MutationCache({
       onError: (error, _variables, _context, mutation) => {
         if (mutation.meta?.isSilentError) return
-        toast.add({ title: getApiErrorMessage(error), type: 'danger' })
+        toast.add({ title: getApiErrorMessage(error), type: "danger" })
       },
     }),
   })

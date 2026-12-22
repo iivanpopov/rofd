@@ -1,24 +1,24 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { createFileRoute, Link, notFound, useNavigate } from '@tanstack/react-router'
-import { Suspense } from 'react'
-import * as v from 'valibot'
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router"
+import { Suspense } from "react"
+import * as v from "valibot"
 
-import ArrowLeftIcon from '~icons/lucide/arrow-left'
-import StarIcon from '~icons/lucide/star'
+import ArrowLeftIcon from "~icons/lucide/arrow-left"
+import StarIcon from "~icons/lucide/star"
 
-import { getApiErrorStatus } from '#api/client'
-import { productByIdQueryOptions } from '#api/products/$id'
-import { overlays } from '#app/_/lib/overlays'
-import { Badge } from '#common/components/badge'
-import { Button } from '#common/components/button'
-import { Skeleton } from '#common/components/skeleton'
-import { formatPrice, formatRating, formatSlugLabel } from '#common/lib/format'
-import { toResult } from '#common/lib/result'
-import { createRouteParams } from '#common/lib/route-params'
+import { getApiErrorStatus } from "#api/client"
+import { productByIdQueryOptions } from "#api/products/$id"
+import { overlays } from "#app/_/lib/overlays"
+import { Badge } from "#common/components/badge"
+import { Button } from "#common/components/button"
+import { Skeleton } from "#common/components/skeleton"
+import { formatPrice, formatRating, formatSlugLabel } from "#common/lib/format"
+import { toResult } from "#common/lib/result"
+import { createRouteParams } from "#common/lib/route-params"
 
-import { RelatedProducts, RelatedProductsSkeleton } from './_/components/related-products'
+import { RelatedProducts, RelatedProductsSkeleton } from "./_/components/related-products"
 
-import styles from './index.module.css'
+import styles from "./index.module.css"
 
 const productParamsSchema = v.object({
   productId: v.pipe(v.string(), v.digits(), v.toNumber(), v.minValue(1)),
@@ -57,14 +57,14 @@ const ProductDetailPage = () => {
   const product = productQuery.data
 
   const handleEdit = () => {
-    overlays.open('editProduct', { product })
+    overlays.open("editProduct", { product })
   }
 
   const handleDelete = () => {
-    overlays.open('deleteProduct', {
+    overlays.open("deleteProduct", {
       product,
       onDeleted: () => {
-        void navigate({ to: '/' })
+        void navigate({ to: "/" })
       },
     })
   }
@@ -100,7 +100,7 @@ const ProductDetailPage = () => {
 
           <div className={styles.group}>
             <span className={styles.price}>{formatPrice(product.price)}</span>
-            <Badge tone={product.stock > 0 ? 'success' : 'danger'}>
+            <Badge tone={product.stock > 0 ? "success" : "danger"}>
               {product.availabilityStatus ?? `${product.stock} in stock`}
             </Badge>
           </div>
@@ -143,13 +143,13 @@ const ProductDetailPage = () => {
   )
 }
 
-export const Route = createFileRoute('/products/$productId/')({
+export const Route = createFileRoute("/products/$productId/")({
   params: createRouteParams(productParamsSchema),
   loader: async ({ context, params }) => {
     const result = await toResult(
       context.queryClient.query({
         ...productByIdQueryOptions({ path: { id: params.productId } }),
-        staleTime: 'static',
+        staleTime: "static",
       }),
     )
     if (!result.ok) {

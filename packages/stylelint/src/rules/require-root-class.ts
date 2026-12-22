@@ -1,25 +1,24 @@
-import type { Rule as PostcssRule } from 'postcss'
-import type { Rule } from 'stylelint'
-
-import stylelint from 'stylelint'
+import type { Rule as PostcssRule } from "postcss"
+import type { Rule } from "stylelint"
+import stylelint from "stylelint"
 
 import {
   extractClassTokens,
   fileBaseNameToCamelCase,
   isCssModuleFile,
   isTopLevelRule,
-} from '../lib/selectors'
+} from "../lib/selectors"
 
 const {
   createPlugin,
   utils: { report, ruleMessages, validateOptions },
 } = stylelint
 
-const PRIMITIVE_PORTAL_PARTS = new Set(['overlay', 'viewport', 'popup', 'trigger', 'positioner'])
+const PRIMITIVE_PORTAL_PARTS = new Set(["overlay", "viewport", "popup", "trigger", "positioner"])
 
-const GENERIC_ROOT_SYNONYMS = new Set(['page', 'container'])
+const GENERIC_ROOT_SYNONYMS = new Set(["page", "container"])
 
-export const requireRootClassRuleName = 'rofd/require-root-class'
+export const requireRootClassRuleName = "rofd/require-root-class"
 
 export const requireRootClassMessages = ruleMessages(requireRootClassRuleName, {
   useRoot: (className: string) =>
@@ -50,7 +49,7 @@ const ruleFunction: Rule = (primary) => {
       }
     })
 
-    if (topLevelClasses.size === 0 || topLevelClasses.has('root')) return
+    if (topLevelClasses.size === 0 || topLevelClasses.has("root")) return
 
     for (const part of PRIMITIVE_PORTAL_PARTS) {
       if (topLevelClasses.has(part)) return
@@ -88,7 +87,7 @@ const ruleFunction: Rule = (primary) => {
 ruleFunction.ruleName = requireRootClassRuleName
 ruleFunction.messages = requireRootClassMessages
 ruleFunction.meta = {
-  url: 'https://github.com/iivanpopov/rofd',
+  url: "https://github.com/iivanpopov/rofd",
 }
 
 export const requireRootClassPlugin = createPlugin(requireRootClassRuleName, ruleFunction)

@@ -1,17 +1,17 @@
-import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
-import { Suspense } from 'react'
-import * as v from 'valibot'
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router"
+import { Suspense } from "react"
+import * as v from "valibot"
 
-import { CatalogCategories, CatalogCategoriesSkeleton } from './_/components/catalog-categories'
-import { CatalogGrid, CatalogGridSkeleton } from './_/components/catalog-grid'
-import { CatalogToolbar } from './_/components/catalog-toolbar'
-import { ProductSort } from './_/constants/product-sort'
+import { CatalogCategories, CatalogCategoriesSkeleton } from "./_/components/catalog-categories"
+import { CatalogGrid, CatalogGridSkeleton } from "./_/components/catalog-grid"
+import { CatalogToolbar } from "./_/components/catalog-toolbar"
+import { ProductSort } from "./_/constants/product-sort"
 
-import styles from './index.module.css'
+import styles from "./index.module.css"
 
 const DEFAULT_CATALOG_SEARCH = {
-  q: '',
-  category: '',
+  q: "",
+  category: "",
   sort: ProductSort.DEFAULT,
   page: 1,
 }
@@ -52,7 +52,7 @@ const CatalogPage = () => (
   </div>
 )
 
-export const Route = createFileRoute('/(catalog)/')({
+export const Route = createFileRoute("/(catalog)/")({
   validateSearch: catalogSearchSchema,
   search: {
     middlewares: [stripSearchParams(DEFAULT_CATALOG_SEARCH)],

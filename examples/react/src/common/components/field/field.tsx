@@ -1,8 +1,8 @@
-import { Field as FieldPrimitive } from '@base-ui/react/field'
+import { Field as FieldPrimitive } from "@base-ui/react/field"
 
-import { mergeClassName } from '../_/class-name'
+import { mergeClassName } from "../_/class-name"
 
-import styles from './field.module.css'
+import styles from "./field.module.css"
 
 export type FieldRootProps = FieldPrimitive.Root.Props
 

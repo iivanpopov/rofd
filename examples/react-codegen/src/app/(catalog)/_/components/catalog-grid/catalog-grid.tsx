@@ -1,16 +1,16 @@
-import { queryOptions, useSuspenseQuery } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query"
+import { getRouteApi, Link } from "@tanstack/react-router"
 
-import { overlays } from '#app/_/lib/overlays'
-import { Button } from '#common/components/button'
-import { getAllProducts, getProductsByCategory, searchProducts } from '#gen/api/client'
-import { ProductCard } from '#modules/products'
+import { overlays } from "#app/_/lib/overlays"
+import { Button } from "#common/components/button"
+import { getAllProducts, getProductsByCategory, searchProducts } from "#gen/api/client"
+import { ProductCard } from "#modules/products"
 
-import { PRODUCT_SORT_VIEW } from '../../constants/product-sort'
+import { PRODUCT_SORT_VIEW } from "../../constants/product-sort"
 
-import styles from './catalog-grid.module.css'
+import styles from "./catalog-grid.module.css"
 
-const catalogRoute = getRouteApi('/(catalog)/')
+const catalogRoute = getRouteApi("/(catalog)/")
 const PAGE_SIZE = 12
 
 export const CatalogGrid = () => {
@@ -27,7 +27,7 @@ export const CatalogGrid = () => {
 
   const productsQuery = useSuspenseQuery(
     queryOptions({
-      queryKey: ['products', 'catalog', search] as const,
+      queryKey: ["products", "catalog", search] as const,
       queryFn: ({ signal }) => {
         if (search.q.length > 0) {
           return searchProducts({ query: { ...baseQuery, q: search.q }, signal })
@@ -56,7 +56,7 @@ export const CatalogGrid = () => {
 
   const handleResetFilters = () => {
     void navigate({
-      search: () => ({ q: '', category: '', sort: 'default', page: 1 }),
+      search: () => ({ q: "", category: "", sort: "default", page: 1 }),
     })
   }
 
@@ -95,14 +95,14 @@ export const CatalogGrid = () => {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => overlays.open('editProduct', { product })}
+                    onClick={() => overlays.open("editProduct", { product })}
                   >
                     Edit
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => overlays.open('deleteProduct', { product })}
+                    onClick={() => overlays.open("deleteProduct", { product })}
                   >
                     Delete
                   </Button>

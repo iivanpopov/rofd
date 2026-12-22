@@ -1,6 +1,6 @@
-import path from 'node:path'
+import path from "node:path"
 
-export type RofdLayer = 'common' | 'api' | 'modules' | 'app' | 'assets' | 'gen' | 'test'
+export type RofdLayer = "common" | "api" | "modules" | "app" | "assets" | "gen" | "test"
 
 export interface ParsedRofdPath {
   projectRoot: string
@@ -12,7 +12,7 @@ export interface ParsedRofdPath {
 }
 
 export interface ResolvedImportPath {
-  kind: 'alias' | 'relative' | 'external'
+  kind: "alias" | "relative" | "external"
   resolvedPath: string | null
   parsed: ParsedRofdPath | null
   aliasRoot: RofdLayer | null
@@ -26,32 +26,32 @@ export interface ModuleReferenceInfo {
   isIndexEntry: boolean
 }
 
-const SRC_LAYERS = new Set<RofdLayer>(['common', 'api', 'modules', 'app', 'assets'])
+const SRC_LAYERS = new Set<RofdLayer>(["common", "api", "modules", "app", "assets"])
 
 const ALIAS_LAYER_MAP: Record<string, { layer: RofdLayer; basePrefix: string }> = {
-  '#common/': { layer: 'common', basePrefix: 'src/common/' },
-  '#api/': { layer: 'api', basePrefix: 'src/api/' },
-  '#modules/': { layer: 'modules', basePrefix: 'src/modules/' },
-  '#app/': { layer: 'app', basePrefix: 'src/app/' },
-  '#assets/': { layer: 'assets', basePrefix: 'src/assets/' },
-  '#gen/': { layer: 'gen', basePrefix: 'gen/' },
+  "#common/": { layer: "common", basePrefix: "src/common/" },
+  "#api/": { layer: "api", basePrefix: "src/api/" },
+  "#modules/": { layer: "modules", basePrefix: "src/modules/" },
+  "#app/": { layer: "app", basePrefix: "src/app/" },
+  "#assets/": { layer: "assets", basePrefix: "src/assets/" },
+  "#gen/": { layer: "gen", basePrefix: "gen/" },
 }
 
 export const normalizePath = (filePath: string): string => {
-  const posix = filePath.replace(/\\/g, '/')
+  const posix = filePath.replace(/\\/g, "/")
   return path.posix.normalize(posix)
 }
 
 export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   const normalized = normalizePath(filePath)
-  const parts = normalized.split('/')
+  const parts = normalized.split("/")
 
   let rootIndex = -1
-  let rootKind: 'src' | 'gen' | 'test' | null = null
+  let rootKind: "src" | "gen" | "test" | null = null
 
   for (let i = parts.length - 1; i >= 0; i -= 1) {
     const part = parts[i]
-    if (part === 'src' || part === 'gen' || part === 'test') {
+    if (part === "src" || part === "gen" || part === "test") {
       rootIndex = i
       rootKind = part
       break
@@ -60,17 +60,17 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
 
   if (rootIndex === -1 || !rootKind) return null
 
-  const projectRoot = parts.slice(0, rootIndex).join('/') || '/'
+  const projectRoot = parts.slice(0, rootIndex).join("/") || "/"
   const relativeParts = parts.slice(rootIndex)
-  const relativePath = relativeParts.join('/')
+  const relativePath = relativeParts.join("/")
 
-  if (rootKind === 'gen' || rootKind === 'test') {
+  if (rootKind === "gen" || rootKind === "test") {
     const segments = relativeParts.slice(1).filter((segment) => segment.length > 0)
     return {
       projectRoot,
       relativePath,
       layer: rootKind,
-      layerSubpath: segments.join('/'),
+      layerSubpath: segments.join("/"),
       segments,
       isEntryFile: false,
     }
@@ -86,7 +86,7 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
       projectRoot,
       relativePath,
       layer,
-      layerSubpath: segments.join('/'),
+      layerSubpath: segments.join("/"),
       segments,
       isEntryFile: false,
     }
@@ -97,19 +97,19 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
     projectRoot,
     relativePath,
     layer: null,
-    layerSubpath: relativeParts.slice(1).join('/'),
+    layerSubpath: relativeParts.slice(1).join("/"),
     segments: relativeParts.slice(1),
     isEntryFile,
   }
 }
 
 export const countParentHops = (source: string): number => {
-  const segments = source.split('/')
+  const segments = source.split("/")
   let hops = 0
   for (const segment of segments) {
-    if (segment === '..') {
+    if (segment === "..") {
       hops += 1
-    } else if (segment === '.') {
+    } else if (segment === ".") {
       continue
     } else {
       break
@@ -124,12 +124,12 @@ export const resolveImportPath = (importerFilePath: string, source: string): Res
   for (const [prefix, mapping] of Object.entries(ALIAS_LAYER_MAP)) {
     if (source.startsWith(prefix)) {
       const rest = source.slice(prefix.length)
-      const projectRoot = importer?.projectRoot ?? ''
+      const projectRoot = importer?.projectRoot ?? ""
       const resolvedPath = projectRoot
         ? path.posix.join(projectRoot, mapping.basePrefix, rest)
         : path.posix.join(mapping.basePrefix, rest)
       return {
-        kind: 'alias',
+        kind: "alias",
         resolvedPath,
         parsed: parseRofdPath(resolvedPath),
         aliasRoot: mapping.layer,
@@ -138,12 +138,12 @@ export const resolveImportPath = (importerFilePath: string, source: string): Res
     }
   }
 
-  if (source.startsWith('./') || source.startsWith('../') || source === '.' || source === '..') {
+  if (source.startsWith("./") || source.startsWith("../") || source === "." || source === "..") {
     const normalizedImporter = normalizePath(importerFilePath)
     const importerDir = path.posix.dirname(normalizedImporter)
     const resolvedPath = path.posix.resolve(importerDir, source)
     return {
-      kind: 'relative',
+      kind: "relative",
       resolvedPath,
       parsed: parseRofdPath(resolvedPath),
       aliasRoot: null,
@@ -152,7 +152,7 @@ export const resolveImportPath = (importerFilePath: string, source: string): Res
   }
 
   return {
-    kind: 'external',
+    kind: "external",
     resolvedPath: null,
     parsed: null,
     aliasRoot: null,
@@ -161,12 +161,12 @@ export const resolveImportPath = (importerFilePath: string, source: string): Res
 }
 
 export const getInternalOwners = (parsed: ParsedRofdPath): string[] => {
-  const relativeParts = parsed.relativePath.split('/')
+  const relativeParts = parsed.relativePath.split("/")
   const owners: string[] = []
 
   for (let i = 0; i < relativeParts.length; i += 1) {
-    if (relativeParts[i] === '_') {
-      owners.push(relativeParts.slice(0, i).join('/'))
+    if (relativeParts[i] === "_") {
+      owners.push(relativeParts.slice(0, i).join("/"))
     }
   }
 
@@ -178,25 +178,25 @@ export const isPathInsidePrefix = (relativePath: string, ownerPrefix: string): b
 
 export const stripFileExtensions = (fileName: string): string => {
   const compoundSuffixes = [
-    '.module.css',
-    '.module.scss',
-    '.module.sass',
-    '.module.less',
-    '.test.tsx',
-    '.test.ts',
-    '.test.jsx',
-    '.test.js',
-    '.spec.tsx',
-    '.spec.ts',
-    '.spec.jsx',
-    '.spec.js',
-    '.browser.ts',
-    '.browser.tsx',
-    '.gen.ts',
-    '.gen.tsx',
-    '.d.ts',
-    '.d.mts',
-    '.d.cts',
+    ".module.css",
+    ".module.scss",
+    ".module.sass",
+    ".module.less",
+    ".test.tsx",
+    ".test.ts",
+    ".test.jsx",
+    ".test.js",
+    ".spec.tsx",
+    ".spec.ts",
+    ".spec.jsx",
+    ".spec.js",
+    ".browser.ts",
+    ".browser.tsx",
+    ".gen.ts",
+    ".gen.tsx",
+    ".d.ts",
+    ".d.mts",
+    ".d.cts",
   ]
 
   for (const suffix of compoundSuffixes) {
@@ -205,16 +205,16 @@ export const stripFileExtensions = (fileName: string): string => {
     }
   }
 
-  const lastDot = fileName.lastIndexOf('.')
+  const lastDot = fileName.lastIndexOf(".")
   if (lastDot <= 0) return fileName
   return fileName.slice(0, lastDot)
 }
 
 export const isIndexFileName = (segment: string): boolean =>
-  segment === 'index' || /^index\.[cm]?[jt]sx?$/.test(segment)
+  segment === "index" || /^index\.[cm]?[jt]sx?$/.test(segment)
 
 export const parseModuleReference = (parsed: ParsedRofdPath): ModuleReferenceInfo | null => {
-  if (parsed.layer !== 'modules' || parsed.segments.length === 0) return null
+  if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
 
   const moduleName = parsed.segments[0]
   const rest = parsed.segments.slice(1)
@@ -222,7 +222,7 @@ export const parseModuleReference = (parsed: ParsedRofdPath): ModuleReferenceInf
   const submodulePath: string[] = []
   let cursor = 0
 
-  while (cursor + 1 < rest.length && rest[cursor] === 'modules') {
+  while (cursor + 1 < rest.length && rest[cursor] === "modules") {
     submodulePath.push(rest[cursor + 1])
     cursor += 2
   }
@@ -240,56 +240,56 @@ export const parseModuleReference = (parsed: ParsedRofdPath): ModuleReferenceInf
 }
 
 export const isAppRouteFile = (parsed: ParsedRofdPath): boolean => {
-  if (parsed.layer !== 'app') return false
-  return !parsed.segments.includes('_')
+  if (parsed.layer !== "app") return false
+  return !parsed.segments.includes("_")
 }
 
 export const getAppRouteOwner = (parsed: ParsedRofdPath): string | null => {
-  if (parsed.layer !== 'app') return null
-  const internalIndex = parsed.segments.indexOf('_')
+  if (parsed.layer !== "app") return null
+  const internalIndex = parsed.segments.indexOf("_")
   if (internalIndex === -1) {
-    return parsed.segments.slice(0, -1).join('/')
+    return parsed.segments.slice(0, -1).join("/")
   }
-  return parsed.segments.slice(0, internalIndex).join('/')
+  return parsed.segments.slice(0, internalIndex).join("/")
 }
 
 export const getNearestSliceContainer = (
   parsed: ParsedRofdPath,
 ): {
   containerPath: string
-  containerKind: 'common' | 'module' | 'internal'
+  containerKind: "common" | "module" | "internal"
   sliceSegment: string
   restSegments: string[]
 } | null => {
-  const parts = parsed.relativePath.split('/')
+  const parts = parsed.relativePath.split("/")
 
   for (let i = parts.length - 1; i >= 0; i -= 1) {
-    if (parts[i] === '_') {
+    if (parts[i] === "_") {
       const sliceSegment = parts[i + 1]
       if (!sliceSegment || i + 2 >= parts.length) return null
       return {
-        containerPath: parts.slice(0, i + 1).join('/'),
-        containerKind: 'internal',
+        containerPath: parts.slice(0, i + 1).join("/"),
+        containerKind: "internal",
         sliceSegment,
         restSegments: parts.slice(i + 2),
       }
     }
   }
 
-  if (parsed.layer === 'common' && parsed.segments.length >= 2) {
+  if (parsed.layer === "common" && parsed.segments.length >= 2) {
     return {
-      containerPath: 'src/common',
-      containerKind: 'common',
+      containerPath: "src/common",
+      containerKind: "common",
       sliceSegment: parsed.segments[0],
       restSegments: parsed.segments.slice(1),
     }
   }
 
-  if (parsed.layer === 'modules' && parsed.segments.length >= 3) {
+  if (parsed.layer === "modules" && parsed.segments.length >= 3) {
     let containerEnd = 1
     while (
       containerEnd + 2 < parsed.segments.length &&
-      parsed.segments[containerEnd] === 'modules'
+      parsed.segments[containerEnd] === "modules"
     ) {
       containerEnd += 2
     }
@@ -297,8 +297,8 @@ export const getNearestSliceContainer = (
     const restSegments = parsed.segments.slice(containerEnd + 1)
     if (!sliceSegment || restSegments.length === 0) return null
     return {
-      containerPath: `src/modules/${parsed.segments.slice(0, containerEnd).join('/')}`,
-      containerKind: 'module',
+      containerPath: `src/modules/${parsed.segments.slice(0, containerEnd).join("/")}`,
+      containerKind: "module",
       sliceSegment,
       restSegments,
     }
@@ -307,7 +307,7 @@ export const getNearestSliceContainer = (
   return null
 }
 
-const STANDARD_SLICES = new Set(['components', 'hooks', 'lib', 'constants'])
+const STANDARD_SLICES = new Set(["components", "hooks", "lib", "constants"])
 
 export interface DeepSliceEntityTarget {
   entityPrefix: string
@@ -321,10 +321,10 @@ export const findDeepSliceEntityTarget = (
 ): DeepSliceEntityTarget | null => {
   if (
     !target.layer ||
-    target.layer === 'api' ||
-    target.layer === 'gen' ||
-    target.layer === 'test' ||
-    target.layer === 'assets'
+    target.layer === "api" ||
+    target.layer === "gen" ||
+    target.layer === "test" ||
+    target.layer === "assets"
   ) {
     return null
   }
@@ -338,7 +338,7 @@ export const findDeepSliceEntityTarget = (
 
   while (STANDARD_SLICES.has(slice) && rest.length >= 2) {
     const entityName = rest[0]
-    if (!entityName || entityName === '_') return null
+    if (!entityName || entityName === "_") return null
 
     const entityPrefix = `${basePath}/${slice}/${entityName}`
     const afterEntity = rest.slice(1)

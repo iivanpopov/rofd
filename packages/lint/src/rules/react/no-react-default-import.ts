@@ -1,8 +1,8 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
 export const noReactDefaultImportRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
         "Require named imports from 'react' instead of default `import React` or namespace `import * as React`.",
@@ -15,18 +15,18 @@ export const noReactDefaultImportRule = defineRule({
   createOnce(context) {
     return {
       ImportDeclaration(node) {
-        if (node.source.value !== 'react') return
+        if (node.source.value !== "react") return
 
         for (const specifier of node.specifiers) {
-          if (specifier.type === 'ImportDefaultSpecifier') {
+          if (specifier.type === "ImportDefaultSpecifier") {
             context.report({
               node: specifier,
-              messageId: 'noDefaultReactImport',
+              messageId: "noDefaultReactImport",
             })
-          } else if (specifier.type === 'ImportNamespaceSpecifier') {
+          } else if (specifier.type === "ImportNamespaceSpecifier") {
             context.report({
               node: specifier,
-              messageId: 'noNamespaceReactImport',
+              messageId: "noNamespaceReactImport",
             })
           }
         }

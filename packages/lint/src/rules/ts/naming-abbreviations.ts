@@ -1,11 +1,11 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
 const SCREAMING_SNAKE_CASE = /^[A-Z0-9_]+$/
 
 const BRAND_NORMALIZATIONS: [RegExp, string][] = [
-  [/OAuth/g, 'Oauth'],
-  [/GraphQL/g, 'Graphql'],
-  [/WebSocket/g, 'Websocket'],
+  [/OAuth/g, "Oauth"],
+  [/GraphQL/g, "Graphql"],
+  [/WebSocket/g, "Websocket"],
 ]
 
 const TRAILING_ACRONYM = /[a-z][A-Z]{2,}$/
@@ -30,10 +30,10 @@ export const hasUppercaseAbbreviation = (name: string): boolean => {
 
 export const namingAbbreviationsRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Enforce camelCase/PascalCase word casing for abbreviations (e.g., `userId`, `ApiUrlConfig`, `httpClient`).',
+        "Enforce camelCase/PascalCase word casing for abbreviations (e.g., `userId`, `ApiUrlConfig`, `httpClient`).",
     },
     messages: {
       invalidAbbreviation:
@@ -42,12 +42,12 @@ export const namingAbbreviationsRule = defineRule({
   },
   createOnce(context) {
     const checkIdentifier = (
-      node: { name: string } & Parameters<typeof context.report>[0]['node'],
+      node: { name: string } & Parameters<typeof context.report>[0]["node"],
     ): void => {
       if (hasUppercaseAbbreviation(node.name)) {
         context.report({
           node,
-          messageId: 'invalidAbbreviation',
+          messageId: "invalidAbbreviation",
           data: { name: node.name },
         })
       }
@@ -55,7 +55,7 @@ export const namingAbbreviationsRule = defineRule({
 
     return {
       VariableDeclarator(node) {
-        if (node.id.type === 'Identifier') {
+        if (node.id.type === "Identifier") {
           checkIdentifier(node.id)
         }
       },

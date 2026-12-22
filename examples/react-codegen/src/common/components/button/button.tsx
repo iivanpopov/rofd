@@ -1,18 +1,18 @@
-import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { Button as ButtonPrimitive } from "@base-ui/react/button"
 
-import { mergeClassName } from '../_/class-name'
+import { mergeClassName } from "../_/class-name"
 
-import styles from './button.module.css'
+import styles from "./button.module.css"
 
 export interface ButtonProps extends ButtonPrimitive.Props {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
-  size?: 'sm' | 'md'
+  variant?: "primary" | "secondary" | "ghost" | "danger"
+  size?: "sm" | "md"
   isLoading?: boolean
 }
 
 export const Button = ({
-  variant = 'primary',
-  size = 'md',
+  variant = "primary",
+  size = "md",
   isLoading = false,
   disabled,
   className,
@@ -23,7 +23,7 @@ export const Button = ({
     disabled={disabled || isLoading}
     data-variant={variant}
     data-size={size}
-    data-loading={isLoading ? '' : undefined}
+    data-loading={isLoading ? "" : undefined}
     className={mergeClassName(styles.root, className)}
   />
 )

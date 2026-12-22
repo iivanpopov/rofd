@@ -1,7 +1,6 @@
-import type { ESTree, Rule } from 'vite-plus/lint/plugins'
-
-import { RuleTester } from 'vite-plus/lint/plugins-dev'
-import { describe, it } from 'vite-plus/test'
+import type { ESTree, Rule } from "vite-plus/lint/plugins"
+import { RuleTester } from "vite-plus/lint/plugins-dev"
+import { describe, it } from "vite-plus/test"
 
 RuleTester.describe = describe
 RuleTester.it = it
@@ -10,13 +9,13 @@ export const createRuleTester = (config?: RuleTester.Config): RuleTester =>
   new RuleTester({
     languageOptions: {
       parserOptions: {
-        lang: 'tsx',
+        lang: "tsx",
       },
     },
     ...config,
   })
 
-export const parseTestAst = (code: string, filename = '/project/src/file.tsx'): ESTree.Program => {
+export const parseTestAst = (code: string, filename = "/project/src/file.tsx"): ESTree.Program => {
   let capturedProgram: ESTree.Program | null = null
 
   const prevDescribe = RuleTester.describe
@@ -43,12 +42,12 @@ export const parseTestAst = (code: string, filename = '/project/src/file.tsx'): 
     const tester = new RuleTester({
       languageOptions: {
         parserOptions: {
-          lang: 'tsx',
+          lang: "tsx",
         },
       },
     })
 
-    tester.run('capture-ast', captureRule, {
+    tester.run("capture-ast", captureRule, {
       valid: [{ code, filename }],
       invalid: [],
     })
@@ -58,7 +57,7 @@ export const parseTestAst = (code: string, filename = '/project/src/file.tsx'): 
   }
 
   if (!capturedProgram) {
-    throw new Error('Failed to capture Program AST from test code')
+    throw new Error("Failed to capture Program AST from test code")
   }
 
   return capturedProgram

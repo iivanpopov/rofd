@@ -1,28 +1,28 @@
-import fs from 'node:fs'
-import path from 'node:path'
+import fs from "node:fs"
+import path from "node:path"
 
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
 import {
   getNearestSliceContainer,
   isIndexFileName,
   parseRofdPath,
   stripFileExtensions,
-} from '../../lib/paths'
+} from "../../lib/paths"
 
-const ALLOWED_STANDARD_SLICES = new Set(['components', 'hooks', 'lib', 'constants'])
+const ALLOWED_STANDARD_SLICES = new Set(["components", "hooks", "lib", "constants"])
 
 const FORBIDDEN_DUMP_BASENAMES = new Set([
-  'utils',
-  'helpers',
-  'misc',
-  'common',
-  'shared',
-  'types',
-  'constants',
-  'enum',
-  'enums',
-  'schemas',
+  "utils",
+  "helpers",
+  "misc",
+  "common",
+  "shared",
+  "types",
+  "constants",
+  "enum",
+  "enums",
+  "schemas",
 ])
 
 const inspectEntityDirOnDisk = (
@@ -31,7 +31,7 @@ const inspectEntityDirOnDisk = (
   try {
     if (!fs.existsSync(dirPath)) return null
     const entries = fs.readdirSync(dirPath, { withFileTypes: true }).filter((entry) => {
-      return !entry.name.startsWith('.')
+      return !entry.name.startsWith(".")
     })
     const hasIndex = entries.some((entry) => !entry.isDirectory() && isIndexFileName(entry.name))
     const nonIndexEntries = entries.filter(
@@ -47,10 +47,10 @@ const inspectEntityDirOnDisk = (
 
 export const sliceStructureRule = defineRule({
   meta: {
-    type: 'problem',
+    type: "problem",
     docs: {
       description:
-        'Enforce the 4 fractal slices (components, hooks, lib, constants), disallow dump filenames, bare grouping folders, and unnecessary single-file folders.',
+        "Enforce the 4 fractal slices (components, hooks, lib, constants), disallow dump filenames, bare grouping folders, and unnecessary single-file folders.",
     },
     messages: {
       invalidSliceName:
@@ -68,7 +68,7 @@ export const sliceStructureRule = defineRule({
       Program(node) {
         const parsed = parseRofdPath(context.filename)
         if (!parsed) return
-        if (parsed.layer === 'gen' || parsed.layer === 'test' || parsed.layer === 'api') return
+        if (parsed.layer === "gen" || parsed.layer === "test" || parsed.layer === "api") return
 
         const container = getNearestSliceContainer(parsed)
         if (!container) return
@@ -77,15 +77,15 @@ export const sliceStructureRule = defineRule({
 
         const isAllowedSlice =
           ALLOWED_STANDARD_SLICES.has(sliceSegment) ||
-          (containerKind === 'common' && sliceSegment === 'types') ||
-          (containerKind === 'module' && (sliceSegment === 'modules' || sliceSegment === '_'))
+          (containerKind === "common" && sliceSegment === "types") ||
+          (containerKind === "module" && (sliceSegment === "modules" || sliceSegment === "_"))
 
         if (!isAllowedSlice) {
           const extra =
-            containerKind === 'common' ? ', types' : containerKind === 'module' ? ', modules' : ''
+            containerKind === "common" ? ", types" : containerKind === "module" ? ", modules" : ""
           context.report({
             node,
-            messageId: 'invalidSliceName',
+            messageId: "invalidSliceName",
             data: {
               slice: sliceSegment,
               container: containerPath,
@@ -100,12 +100,12 @@ export const sliceStructureRule = defineRule({
         const baseName = stripFileExtensions(fileName)
 
         if (
-          (sliceSegment === 'lib' || sliceSegment === 'constants') &&
+          (sliceSegment === "lib" || sliceSegment === "constants") &&
           FORBIDDEN_DUMP_BASENAMES.has(baseName)
         ) {
           context.report({
             node,
-            messageId: 'forbiddenDumpFilename',
+            messageId: "forbiddenDumpFilename",
             data: {
               file: fileName,
               slice: sliceSegment,
@@ -117,9 +117,9 @@ export const sliceStructureRule = defineRule({
         if (
           ALLOWED_STANDARD_SLICES.has(sliceSegment) &&
           restSegments.length >= 2 &&
-          restSegments[0] !== '_' &&
+          restSegments[0] !== "_" &&
           parsed.projectRoot &&
-          parsed.projectRoot !== '/'
+          parsed.projectRoot !== "/"
         ) {
           const entityDir = path.join(
             parsed.projectRoot,
@@ -133,7 +133,7 @@ export const sliceStructureRule = defineRule({
           if (!inspection.hasIndex && !isIndexFileName(fileName)) {
             context.report({
               node,
-              messageId: 'missingEntityIndex',
+              messageId: "missingEntityIndex",
               data: {
                 dir: restSegments[0],
                 slice: sliceSegment,
@@ -149,7 +149,7 @@ export const sliceStructureRule = defineRule({
           ) {
             context.report({
               node,
-              messageId: 'unnecessaryEntityFolder',
+              messageId: "unnecessaryEntityFolder",
               data: {
                 dir: restSegments[0],
                 slice: sliceSegment,

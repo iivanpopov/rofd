@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react'
+import type { ReactNode } from "react"
+import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 
-import { Toast as ToastPrimitive } from '@base-ui/react/toast'
+import XIcon from "~icons/lucide/x"
 
-import XIcon from '~icons/lucide/x'
+import { toast } from "./lib/toast-manager"
 
-import { toast } from './lib/toast-manager'
-
-import styles from './toast.module.css'
+import styles from "./toast.module.css"
 
 const ToastList = () => {
   const manager = ToastPrimitive.useToastManager()
@@ -15,7 +14,7 @@ const ToastList = () => {
     <ToastPrimitive.Root
       key={toastItem.id}
       toast={toastItem}
-      data-tone={toastItem.type ?? 'info'}
+      data-tone={toastItem.type ?? "info"}
       className={styles.notice}
     >
       <ToastPrimitive.Content className={styles.content}>

@@ -10,7 +10,9 @@ allowBuilds:
   lefthook: true
 
 minimumReleaseAgeExclude:
-  - '@iivanpopov/kubb@0.1.0'
-  - '@kubb/plugin-client@6.9.2'
-  - '@kubb/plugin-ts@6.0.15'
-  - '@kubb/plugin-valibot@0.4.17'
+  - "@iivanpopov/kubb@0.1.0"
+  - "@iivanpopov/lefthook@0.1.0"
+  - "@iivanpopov/oxfmt@0.1.0"
+  - "@kubb/plugin-client@6.9.2"
+  - "@kubb/plugin-ts@6.0.15"
+  - "@kubb/plugin-valibot@0.4.17"

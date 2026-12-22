@@ -1,6 +1,5 @@
-import type { RequestFetchOptions } from '../_/client'
-
-import { apiClient } from '../_/client'
+import type { RequestFetchOptions } from "../_/client"
+import { apiClient } from "../_/client"
 
 export interface AuthLoginBody {
   username: string
@@ -25,8 +24,8 @@ interface PostAuthLoginOptions {
 }
 
 export const postAuthLogin = ({ body, options }: PostAuthLoginOptions) =>
-  apiClient<AuthLoginResponse>('/auth/login', {
+  apiClient<AuthLoginResponse>("/auth/login", {
     ...options,
-    method: 'POST',
+    method: "POST",
     body,
   })

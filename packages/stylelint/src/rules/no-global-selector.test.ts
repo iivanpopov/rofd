@@ -1,10 +1,9 @@
-import { expect, it } from 'vite-plus/test'
+import { expect, it } from "vite-plus/test"
 
-import { lintRule } from '../lib/rule-tester'
+import { lintRule } from "../lib/rule-tester"
+import { noGlobalSelectorPlugin, noGlobalSelectorRuleName } from "./no-global-selector"
 
-import { noGlobalSelectorPlugin, noGlobalSelectorRuleName } from './no-global-selector'
-
-it('allows local selectors in CSS Modules', async () => {
+it("allows local selectors in CSS Modules", async () => {
   const result = await lintRule({
     plugin: noGlobalSelectorPlugin,
     ruleName: noGlobalSelectorRuleName,
@@ -18,7 +17,7 @@ it('allows local selectors in CSS Modules', async () => {
   expect(result.warnings).toEqual([])
 })
 
-it('rejects :global selectors in CSS Modules', async () => {
+it("rejects :global selectors in CSS Modules", async () => {
   const result = await lintRule({
     plugin: noGlobalSelectorPlugin,
     ruleName: noGlobalSelectorRuleName,

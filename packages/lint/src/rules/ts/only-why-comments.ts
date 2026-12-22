@@ -1,4 +1,4 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
 const WHY_COMMENT = /^\s*WHY:\s*\S/
 
@@ -17,10 +17,10 @@ const isAllowedComment = (value: string): boolean => {
 
 export const onlyWhyCommentsRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Allow only `// WHY: <reason>` (or `{/* WHY: <reason> */}`) comments and compiler/linter directives; disallow noise comments and JSDoc.',
+        "Allow only `// WHY: <reason>` (or `{/* WHY: <reason> */}`) comments and compiler/linter directives; disallow noise comments and JSDoc.",
     },
     messages: {
       onlyWhyComment:
@@ -35,7 +35,7 @@ export const onlyWhyCommentsRule = defineRule({
           if (isAllowedComment(comment.value)) continue
           context.report({
             loc: comment.loc,
-            messageId: 'onlyWhyComment',
+            messageId: "onlyWhyComment",
           })
         }
       },

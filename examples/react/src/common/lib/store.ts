@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from "react"
 
 type StoreSetAction<Value> = ((prev: Value) => Partial<Value>) | Partial<Value>
 
@@ -22,13 +22,13 @@ export const createStore = <Value>(createState: StoreCreator<Value> | Value): St
   let initialState: Value
   const listeners: Set<StoreListener<Value>> = new Set()
 
-  const setState: StoreApi<Value>['set'] = (action: StoreSetAction<Value>) => {
-    const nextState = typeof action === 'function' ? action(state) : action
+  const setState: StoreApi<Value>["set"] = (action: StoreSetAction<Value>) => {
+    const nextState = typeof action === "function" ? action(state) : action
 
     if (!Object.is(nextState, state)) {
       const prevState = state
       state = (
-        typeof nextState !== 'object' || nextState === null || Array.isArray(nextState)
+        typeof nextState !== "object" || nextState === null || Array.isArray(nextState)
           ? nextState
           : { ...state, ...nextState }
       ) as Value
@@ -48,7 +48,7 @@ export const createStore = <Value>(createState: StoreCreator<Value> | Value): St
   const getState = () => state
   const getInitialState = () => initialState
 
-  if (typeof createState === 'function') {
+  if (typeof createState === "function") {
     initialState = state = (createState as StoreCreator<Value>)(setState, getState)
   } else {
     initialState = state = createState
@@ -59,7 +59,7 @@ export const createStore = <Value>(createState: StoreCreator<Value> | Value): St
       subscribe,
       () => (selector ? selector(getState()) : getState()),
       () => (selector ? selector(getInitialState()) : getInitialState()),
-    )) as StoreApi<Value>['use']
+    )) as StoreApi<Value>["use"]
 
   return {
     set: setState,

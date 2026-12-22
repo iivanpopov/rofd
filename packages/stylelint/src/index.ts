@@ -1,17 +1,17 @@
-import { createRequire } from 'node:module'
+import { createRequire } from "node:module"
 
-import type { Config } from 'stylelint'
+import type { Config } from "stylelint"
 
-import { plugins, rules } from './plugins'
+import { plugins, rules } from "./plugins"
 
 const requireFromPackage = createRequire(import.meta.url)
 
-export { plugins, rules } from './plugins'
+export { plugins, rules } from "./plugins"
 
 export const defineConfig = (overrides: Config = {}): Config => {
   const defaultExtends = [
-    requireFromPackage.resolve('stylelint-config-standard'),
-    requireFromPackage.resolve('stylelint-config-recess-order'),
+    requireFromPackage.resolve("stylelint-config-standard"),
+    requireFromPackage.resolve("stylelint-config-recess-order"),
   ]
 
   const userExtends = Array.isArray(overrides.extends)
@@ -38,18 +38,18 @@ export const defineConfig = (overrides: Config = {}): Config => {
     },
     overrides: [
       {
-        files: ['**/*.module.css', '**/*.module.scss', '**/*.module.sass', '**/*.module.less'],
+        files: ["**/*.module.css", "**/*.module.scss", "**/*.module.sass", "**/*.module.less"],
         rules: {
-          'selector-class-pattern': [
-            '^[a-z][a-zA-Z0-9]*$',
+          "selector-class-pattern": [
+            "^[a-z][a-zA-Z0-9]*$",
             {
-              message: 'Expected CSS Module class selector to be camelCase',
+              message: "Expected CSS Module class selector to be camelCase",
             },
           ],
-          'selector-pseudo-class-no-unknown': [
+          "selector-pseudo-class-no-unknown": [
             true,
             {
-              ignorePseudoClasses: ['global', 'local'],
+              ignorePseudoClasses: ["global", "local"],
             },
           ],
         },

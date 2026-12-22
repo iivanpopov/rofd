@@ -12,6 +12,12 @@ importers:
 
   .:
     devDependencies:
+      '@iivanpopov/lefthook':
+        specifier: ^0.1.0
+        version: 0.1.0(lefthook@2.3.3)
+      '@iivanpopov/oxfmt':
+        specifier: ^0.1.0
+        version: 0.1.0(oxfmt@0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1)))(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))
       '@rofd/lint':
         specifier: workspace:*
         version: link:packages/lint
@@ -483,6 +489,26 @@ packages:
       kubb: '>=5.0.0'
     peerDependenciesMeta:
       kubb:
+        optional: true
+
+  '@iivanpopov/lefthook@0.1.0':
+    resolution: {integrity: sha512-1kBJp9QiGG85Oa6LnL27ZeE88PgPS75GTS7DtGKVyBgmhseQgpzHEYAoH4KooG4r+IxiC4VX/uxozk4PZeQqLg==}
+    hasBin: true
+    peerDependencies:
+      lefthook: '>=2.0.0'
+    peerDependenciesMeta:
+      lefthook:
+        optional: true
+
+  '@iivanpopov/oxfmt@0.1.0':
+    resolution: {integrity: sha512-1m3LY3XVRJezU+WkRFY8zmdDYeW5ndMUE4egakZ1reHkTpFg85o86L8G2wfx9RSRrAyH1ndg6S5MqOmhY52mAQ==}
+    peerDependencies:
+      oxfmt: '>=0.70.0'
+      vite-plus: '>=1.0.0'
+    peerDependenciesMeta:
+      oxfmt:
+        optional: true
+      vite-plus:
         optional: true
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -2784,6 +2810,15 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - typescript
       - valibot
+
+  '@iivanpopov/lefthook@0.1.0(lefthook@2.3.3)':
+    optionalDependencies:
+      lefthook: 2.3.3
+
+  '@iivanpopov/oxfmt@0.1.0(oxfmt@0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1)))(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))':
+    optionalDependencies:
+      oxfmt: 0.83.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))
+      vite-plus: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2(vitest@5.1.2))(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1)
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

@@ -1,13 +1,13 @@
-import { defineRule } from 'vite-plus/lint/plugins'
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { parseRofdPath, stripFileExtensions } from '../../lib/paths'
+import { parseRofdPath, stripFileExtensions } from "../../lib/paths"
 
 const KEBAB_CASE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ROUTE_GROUP_REGEX = /^\([a-z0-9]+(?:-[a-z0-9]+)*\)$/
 const PATHLESS_LAYOUT_REGEX = /^_[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DYNAMIC_PARAM_REGEX = /^\$[a-z][a-zA-Z0-9]*$/
 
-const CONVENTIONAL_FILES = new Set(['README', 'AGENTS', 'CLAUDE', 'LICENSE', 'Dockerfile'])
+const CONVENTIONAL_FILES = new Set(["README", "AGENTS", "CLAUDE", "LICENSE", "Dockerfile"])
 
 const isValidSegment = (
   segment: string,
@@ -17,21 +17,21 @@ const isValidSegment = (
     isFileName: boolean
   },
 ): boolean => {
-  if (segment === '_') return true
+  if (segment === "_") return true
 
   const candidate = options.isFileName ? stripFileExtensions(segment) : segment
 
   if (options.isFileName && CONVENTIONAL_FILES.has(candidate)) return true
   if (KEBAB_CASE_REGEX.test(candidate)) return true
 
-  if (options.layer === 'app' && !options.isInsideInternal) {
-    if (candidate === '__root') return true
+  if (options.layer === "app" && !options.isInsideInternal) {
+    if (candidate === "__root") return true
     if (ROUTE_GROUP_REGEX.test(candidate)) return true
     if (PATHLESS_LAYOUT_REGEX.test(candidate)) return true
     if (DYNAMIC_PARAM_REGEX.test(candidate)) return true
   }
 
-  if (options.layer === 'api' && !options.isInsideInternal) {
+  if (options.layer === "api" && !options.isInsideInternal) {
     if (DYNAMIC_PARAM_REGEX.test(candidate)) return true
   }
 
@@ -40,10 +40,10 @@ const isValidSegment = (
 
 export const filenameCaseRule = defineRule({
   meta: {
-    type: 'problem',
+    type: "problem",
     docs: {
       description:
-        'Enforce strict kebab-case for all directory and file basenames under src/, with ROFD router/API segment exceptions.',
+        "Enforce strict kebab-case for all directory and file basenames under src/, with ROFD router/API segment exceptions.",
     },
     messages: {
       invalidSegmentCase:
@@ -55,7 +55,7 @@ export const filenameCaseRule = defineRule({
       Program(node) {
         const parsed = parseRofdPath(context.filename)
         if (!parsed) return
-        if (parsed.layer === 'gen' || parsed.layer === 'test') return
+        if (parsed.layer === "gen" || parsed.layer === "test") return
 
         let isInsideInternal = false
         for (let i = 0; i < parsed.segments.length; i += 1) {
@@ -65,7 +65,7 @@ export const filenameCaseRule = defineRule({
           if (!isValidSegment(segment, { layer: parsed.layer, isInsideInternal, isFileName })) {
             context.report({
               node,
-              messageId: 'invalidSegmentCase',
+              messageId: "invalidSegmentCase",
               data: {
                 segment,
                 path: parsed.relativePath,
@@ -74,7 +74,7 @@ export const filenameCaseRule = defineRule({
             return
           }
 
-          if (segment === '_') {
+          if (segment === "_") {
             isInsideInternal = true
           }
         }

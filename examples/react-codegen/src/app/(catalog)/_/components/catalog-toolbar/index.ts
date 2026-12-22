@@ -1,1 +1,1 @@
-export { CatalogToolbar } from './catalog-toolbar'
+export { CatalogToolbar } from "./catalog-toolbar"

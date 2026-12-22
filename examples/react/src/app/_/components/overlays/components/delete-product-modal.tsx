@@ -1,12 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import type { Product } from '#api/products'
-
-import { productsQueryKey } from '#api/products'
-import { deleteProductById } from '#api/products/$id'
-import { AlertDialog } from '#common/components/alert-dialog'
-import { toast } from '#common/components/toast'
-import { toResult } from '#common/lib/result'
+import type { Product } from "#api/products"
+import { productsQueryKey } from "#api/products"
+import { deleteProductById } from "#api/products/$id"
+import { AlertDialog } from "#common/components/alert-dialog"
+import { toast } from "#common/components/toast"
+import { toResult } from "#common/lib/result"
 
 interface DeleteProductModalProps {
   isOpen: boolean
@@ -42,7 +41,7 @@ export const DeleteProductModal = ({
     await queryClient.invalidateQueries({ queryKey: productsQueryKey() })
     toast.add({
       title: `Deleted "${product.title}"`,
-      type: 'success',
+      type: "success",
     })
     onClose()
     onDeleted?.()

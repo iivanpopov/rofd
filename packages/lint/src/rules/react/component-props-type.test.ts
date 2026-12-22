@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { componentPropsTypeRule } from './component-props-type'
+import { createRuleTester } from "../../lib/rule-tester"
+import { componentPropsTypeRule } from "./component-props-type"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('component-props-type', componentPropsTypeRule, {
+ruleTester.run("component-props-type", componentPropsTypeRule, {
   valid: [
     `
       export interface ButtonProps {
@@ -24,33 +23,33 @@ ruleTester.run('component-props-type', componentPropsTypeRule, {
   ],
   invalid: [
     {
-      name: 'inline object props type on component',
-      code: 'export const Button = ({ label }: { label: string }) => <button>{label}</button>',
-      errors: [{ messageId: 'noInlinePropsType' }],
+      name: "inline object props type on component",
+      code: "export const Button = ({ label }: { label: string }) => <button>{label}</button>",
+      errors: [{ messageId: "noInlinePropsType" }],
     },
     {
-      name: 'mismatched props type name on component',
+      name: "mismatched props type name on component",
       code: `
         interface CardConfig { title: string }
         export const ProductCard = ({ title }: CardConfig) => <div>{title}</div>
       `,
-      errors: [{ messageId: 'mismatchedPropsName' }],
+      errors: [{ messageId: "mismatchedPropsName" }],
     },
     {
-      name: 'Props suffix used on hook options parameter',
+      name: "Props suffix used on hook options parameter",
       code: `
         interface UseAuthProps { redirect?: string }
         export const useAuth = (options: UseAuthProps) => options
       `,
-      errors: [{ messageId: 'noPropsOnNonComponent' }, { messageId: 'noPropsOnNonComponent' }],
+      errors: [{ messageId: "noPropsOnNonComponent" }, { messageId: "noPropsOnNonComponent" }],
     },
     {
-      name: 'Props suffix used on non-component helper function',
+      name: "Props suffix used on non-component helper function",
       code: `
         interface FormatDateProps { date: Date }
         export const formatDate = (options: FormatDateProps) => options.date.toISOString()
       `,
-      errors: [{ messageId: 'noPropsOnNonComponent' }],
+      errors: [{ messageId: "noPropsOnNonComponent" }],
     },
   ],
 })

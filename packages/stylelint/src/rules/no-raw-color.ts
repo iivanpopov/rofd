@@ -1,16 +1,15 @@
-import type { Rule } from 'stylelint'
+import type { Rule } from "stylelint"
+import stylelint from "stylelint"
 
-import stylelint from 'stylelint'
-
-import { isCssModuleFile } from '../lib/selectors'
-import { findRawColors, isColorProperty } from '../lib/values'
+import { isCssModuleFile } from "../lib/selectors"
+import { findRawColors, isColorProperty } from "../lib/values"
 
 const {
   createPlugin,
   utils: { report, ruleMessages, validateOptions },
 } = stylelint
 
-export const noRawColorRuleName = 'rofd/no-raw-color'
+export const noRawColorRuleName = "rofd/no-raw-color"
 
 export const noRawColorMessages = ruleMessages(noRawColorRuleName, {
   rejected: (color: string, prop: string) =>
@@ -47,7 +46,7 @@ const ruleFunction: Rule = (primary) => {
 ruleFunction.ruleName = noRawColorRuleName
 ruleFunction.messages = noRawColorMessages
 ruleFunction.meta = {
-  url: 'https://github.com/iivanpopov/rofd',
+  url: "https://github.com/iivanpopov/rofd",
 }
 
 export const noRawColorPlugin = createPlugin(noRawColorRuleName, ruleFunction)

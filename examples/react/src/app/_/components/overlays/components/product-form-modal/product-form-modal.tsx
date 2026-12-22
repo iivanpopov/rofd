@@ -1,37 +1,36 @@
-import { valibotResolver } from '@hookform/resolvers/valibot'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
-import * as v from 'valibot'
+import { valibotResolver } from "@hookform/resolvers/valibot"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useForm } from "react-hook-form"
+import * as v from "valibot"
 
-import type { Product } from '#api/products'
+import type { Product } from "#api/products"
+import { productsQueryKey } from "#api/products"
+import { patchProductById, productByIdQueryKey } from "#api/products/$id"
+import { postProductsAdd } from "#api/products/add"
+import { Button } from "#common/components/button"
+import { Dialog } from "#common/components/dialog"
+import { Field } from "#common/components/field"
+import { Input } from "#common/components/input"
+import { toast } from "#common/components/toast"
+import { toResult } from "#common/lib/result"
 
-import { productsQueryKey } from '#api/products'
-import { patchProductById, productByIdQueryKey } from '#api/products/$id'
-import { postProductsAdd } from '#api/products/add'
-import { Button } from '#common/components/button'
-import { Dialog } from '#common/components/dialog'
-import { Field } from '#common/components/field'
-import { Input } from '#common/components/input'
-import { toast } from '#common/components/toast'
-import { toResult } from '#common/lib/result'
-
-import styles from './product-form-modal.module.css'
+import styles from "./product-form-modal.module.css"
 
 const productFormSchema = v.object({
-  title: v.pipe(v.string(), v.trim(), v.minLength(2, 'Title must be at least 2 characters')),
+  title: v.pipe(v.string(), v.trim(), v.minLength(2, "Title must be at least 2 characters")),
   description: v.pipe(
     v.string(),
     v.trim(),
-    v.minLength(5, 'Description must be at least 5 characters'),
+    v.minLength(5, "Description must be at least 5 characters"),
   ),
   price: v.pipe(
     v.string(),
     v.trim(),
-    v.minLength(1, 'Price is required'),
+    v.minLength(1, "Price is required"),
     v.toNumber(),
-    v.minValue(0.01, 'Price must be greater than 0'),
+    v.minValue(0.01, "Price must be greater than 0"),
   ),
-  category: v.pipe(v.string(), v.trim(), v.minLength(2, 'Category is required')),
+  category: v.pipe(v.string(), v.trim(), v.minLength(2, "Category is required")),
 })
 
 interface ProductFormModalProps {
@@ -49,19 +48,19 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
   const form = useForm({
     resolver: valibotResolver(productFormSchema),
     defaultValues: {
-      title: product?.title ?? '',
-      description: product?.description ?? '',
-      price: product ? String(product.price) : '',
-      category: product?.category ?? 'smartphones',
+      title: product?.title ?? "",
+      description: product?.description ?? "",
+      price: product ? String(product.price) : "",
+      category: product?.category ?? "smartphones",
     },
   })
 
   const isEditing = !!product
-  const modalTitle = isEditing ? 'Edit product' : 'Add product'
+  const modalTitle = isEditing ? "Edit product" : "Add product"
   const modalDescription = isEditing
-    ? 'Update product details.'
-    : 'Enter details for the new product.'
-  const submitLabel = isEditing ? 'Save changes' : 'Create product'
+    ? "Update product details."
+    : "Enter details for the new product."
+  const submitLabel = isEditing ? "Save changes" : "Create product"
 
   const handleOpenChange = (isNextOpen: boolean) => {
     if (!isNextOpen) onClose()
@@ -92,7 +91,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
       await queryClient.invalidateQueries({ queryKey: productsQueryKey() })
       toast.add({
         title: `Updated "${result.data.title}"`,
-        type: 'success',
+        type: "success",
       })
       onClose()
       return
@@ -104,7 +103,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
     await queryClient.invalidateQueries({ queryKey: productsQueryKey() })
     toast.add({
       title: `Created "${result.data.title}"`,
-      type: 'success',
+      type: "success",
     })
     onClose()
   })
@@ -130,7 +129,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
             <Input
               isInvalid={!!form.formState.errors.title}
               placeholder="Wireless Mechanical Keyboard"
-              {...form.register('title')}
+              {...form.register("title")}
             />
             <Field.Error>{form.formState.errors.title?.message}</Field.Error>
           </Field.Root>
@@ -140,7 +139,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
             <Input
               isInvalid={!!form.formState.errors.description}
               placeholder="Short product summary"
-              {...form.register('description')}
+              {...form.register("description")}
             />
             <Field.Error>{form.formState.errors.description?.message}</Field.Error>
           </Field.Root>
@@ -153,7 +152,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
                 step="0.01"
                 isInvalid={!!form.formState.errors.price}
                 placeholder="99.99"
-                {...form.register('price')}
+                {...form.register("price")}
               />
               <Field.Error>{form.formState.errors.price?.message}</Field.Error>
             </Field.Root>
@@ -164,7 +163,7 @@ export const ProductFormModal = ({ isOpen, product, onClose, onClosed }: Product
                 <Input
                   isInvalid={!!form.formState.errors.category}
                   placeholder="smartphones"
-                  {...form.register('category')}
+                  {...form.register("category")}
                 />
                 <Field.Error>{form.formState.errors.category?.message}</Field.Error>
               </Field.Root>

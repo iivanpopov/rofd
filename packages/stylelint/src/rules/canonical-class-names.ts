@@ -1,8 +1,7 @@
-import type { Rule } from 'stylelint'
+import type { Rule } from "stylelint"
+import stylelint from "stylelint"
 
-import stylelint from 'stylelint'
-
-import { extractClassTokens, isCssModuleFile } from '../lib/selectors'
+import { extractClassTokens, isCssModuleFile } from "../lib/selectors"
 
 const {
   createPlugin,
@@ -10,30 +9,30 @@ const {
 } = stylelint
 
 const CANONICAL_REPLACEMENTS: Record<string, string> = {
-  page: '.root',
-  hint: '.caption',
-  note: '.caption',
-  helperText: '.caption',
-  passwordHint: '.caption',
-  emptyText: '.empty',
-  emptyState: '.empty',
-  row: '.item',
-  entry: '.item',
-  tile: '.item',
-  buttons: '.actions',
-  controls: '.actions',
-  buttonGroup: '.actions',
-  swipeHandle: '.handle',
-  feedback: '.notice (with data-tone)',
-  banner: '.notice (with data-tone)',
-  alert: '.notice (with data-tone)',
+  page: ".root",
+  hint: ".caption",
+  note: ".caption",
+  helperText: ".caption",
+  passwordHint: ".caption",
+  emptyText: ".empty",
+  emptyState: ".empty",
+  row: ".item",
+  entry: ".item",
+  tile: ".item",
+  buttons: ".actions",
+  controls: ".actions",
+  buttonGroup: ".actions",
+  swipeHandle: ".handle",
+  feedback: ".notice (with data-tone)",
+  banner: ".notice (with data-tone)",
+  alert: ".notice (with data-tone)",
   statusError: '.notice (with data-tone="error")',
-  dialogNote: '.notice (with data-tone)',
-  actionIcon: '.icon',
-  optionIcon: '.icon',
-  tabIcon: '.icon',
-  buttonIcon: '.icon',
-  previewMedia: '.media',
+  dialogNote: ".notice (with data-tone)",
+  actionIcon: ".icon",
+  optionIcon: ".icon",
+  tabIcon: ".icon",
+  buttonIcon: ".icon",
+  previewMedia: ".media",
 }
 
 interface CanonicalClassNamesSecondaryOptions {
@@ -41,7 +40,7 @@ interface CanonicalClassNamesSecondaryOptions {
   onlyCssModules?: boolean
 }
 
-export const canonicalClassNamesRuleName = 'rofd/canonical-class-names'
+export const canonicalClassNamesRuleName = "rofd/canonical-class-names"
 
 export const canonicalClassNamesMessages = ruleMessages(canonicalClassNamesRuleName, {
   rejected: (className: string, canonical: string) =>
@@ -60,8 +59,8 @@ const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> = (
       {
         actual: secondaryOptions,
         possible: {
-          ignoreClasses: [(value: unknown) => typeof value === 'string'],
-          onlyCssModules: [(value: unknown) => typeof value === 'boolean'],
+          ignoreClasses: [(value: unknown) => typeof value === "string"],
+          onlyCssModules: [(value: unknown) => typeof value === "boolean"],
         },
         optional: true,
       },
@@ -95,7 +94,7 @@ const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> = (
 ruleFunction.ruleName = canonicalClassNamesRuleName
 ruleFunction.messages = canonicalClassNamesMessages
 ruleFunction.meta = {
-  url: 'https://github.com/iivanpopov/rofd',
+  url: "https://github.com/iivanpopov/rofd",
 }
 
 export const canonicalClassNamesPlugin = createPlugin(canonicalClassNamesRuleName, ruleFunction)

@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { oneComponentPerFileRule } from './one-component-per-file'
+import { createRuleTester } from "../../lib/rule-tester"
+import { oneComponentPerFileRule } from "./one-component-per-file"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('one-component-per-file', oneComponentPerFileRule, {
+ruleTester.run("one-component-per-file", oneComponentPerFileRule, {
   valid: [
     `
       export const Button = () => <button />
@@ -30,21 +29,21 @@ ruleTester.run('one-component-per-file', oneComponentPerFileRule, {
   ],
   invalid: [
     {
-      name: 'two exported components in one file',
+      name: "two exported components in one file",
       code: `
         export const Card = () => <div />
         export const CardBadge = () => <span />
       `,
-      errors: [{ messageId: 'multipleExportedComponents' }],
+      errors: [{ messageId: "multipleExportedComponents" }],
     },
     {
-      name: 'two components exported via named export list',
+      name: "two components exported via named export list",
       code: `
         const Header = () => <header />
         const Footer = () => <footer />
         export { Header, Footer }
       `,
-      errors: [{ messageId: 'multipleExportedComponents' }],
+      errors: [{ messageId: "multipleExportedComponents" }],
     },
   ],
 })

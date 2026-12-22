@@ -1,10 +1,9 @@
-import { expect, it } from 'vite-plus/test'
+import { expect, it } from "vite-plus/test"
 
-import { lintRule } from '../lib/rule-tester'
+import { lintRule } from "../lib/rule-tester"
+import { dataAttributeStylePlugin, dataAttributeStyleRuleName } from "./data-attribute-style"
 
-import { dataAttributeStylePlugin, dataAttributeStyleRuleName } from './data-attribute-style'
-
-it('allows kebab-case data-* attributes and presence-only booleans', async () => {
+it("allows kebab-case data-* attributes and presence-only booleans", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -22,7 +21,7 @@ it('allows kebab-case data-* attributes and presence-only booleans', async () =>
   expect(result.warnings).toEqual([])
 })
 
-it('rejects camelCase or snake_case data-* attributes', async () => {
+it("rejects camelCase or snake_case data-* attributes", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -37,7 +36,7 @@ it('rejects camelCase or snake_case data-* attributes', async () => {
   expect(result.warnings.length).toBe(2)
 })
 
-it('rejects boolean string values true/false on data-* attributes', async () => {
+it("rejects boolean string values true/false on data-* attributes", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -52,7 +51,7 @@ it('rejects boolean string values true/false on data-* attributes', async () => 
   expect(result.warnings.length).toBe(2)
 })
 
-it('rejects legacy data-ui-size attribute', async () => {
+it("rejects legacy data-ui-size attribute", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -60,5 +59,5 @@ it('rejects legacy data-ui-size attribute', async () => {
   })
 
   expect(result.warnings.length).toBe(1)
-  expect(result.warnings[0].text).toContain('data-size')
+  expect(result.warnings[0].text).toContain("data-size")
 })

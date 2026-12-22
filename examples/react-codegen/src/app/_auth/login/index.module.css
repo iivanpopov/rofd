@@ -43,7 +43,7 @@
   font-size: 0.875rem;
   border-radius: var(--radius-sm);
 
-  &[data-tone='danger'] {
+  &[data-tone="danger"] {
     color: var(--color-danger);
     background: var(--color-danger-soft);
   }

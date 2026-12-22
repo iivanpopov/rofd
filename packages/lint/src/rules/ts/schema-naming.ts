@@ -1,37 +1,36 @@
-import type { ESTree } from 'vite-plus/lint/plugins'
+import type { ESTree } from "vite-plus/lint/plugins"
+import { defineRule } from "vite-plus/lint/plugins"
 
-import { defineRule } from 'vite-plus/lint/plugins'
+import { getMemberPath, isFunctionNode, isTopLevel, unwrapExpression } from "../../lib/ast"
 
-import { getMemberPath, isFunctionNode, isTopLevel, unwrapExpression } from '../../lib/ast'
-
-const SCHEMA_LIB_NAMES = new Set(['v', 'z', 'valibot', 'zod'])
+const SCHEMA_LIB_NAMES = new Set(["v", "z", "valibot", "zod"])
 const SCHEMA_BUILDER_METHODS = new Set([
-  'object',
-  'strictObject',
-  'looseObject',
-  'pipe',
-  'string',
-  'number',
-  'boolean',
-  'array',
-  'union',
-  'variant',
-  'discriminatedUnion',
-  'record',
-  'tuple',
-  'enum',
-  'picklist',
-  'intersect',
+  "object",
+  "strictObject",
+  "looseObject",
+  "pipe",
+  "string",
+  "number",
+  "boolean",
+  "array",
+  "union",
+  "variant",
+  "discriminatedUnion",
+  "record",
+  "tuple",
+  "enum",
+  "picklist",
+  "intersect",
 ])
 
-const INFER_TYPE_METHODS = new Set(['InferOutput', 'InferInput', 'infer', 'output', 'input'])
+const INFER_TYPE_METHODS = new Set(["InferOutput", "InferInput", "infer", "output", "input"])
 
 const SCHEMA_FACTORY_NAME = /^create[A-Z].*Schema$/
 const SCHEME_TYPO = /Scheme$/
 
 const isSchemaBuilderCall = (node: ESTree.Node | null | undefined): boolean => {
   const unwrapped = unwrapExpression(node)
-  if (!unwrapped || unwrapped.type !== 'CallExpression') return false
+  if (!unwrapped || unwrapped.type !== "CallExpression") return false
 
   const memberPath = getMemberPath(unwrapped.callee)
   if (!memberPath || memberPath.length < 2) return false
@@ -40,12 +39,12 @@ const isSchemaBuilderCall = (node: ESTree.Node | null | undefined): boolean => {
 }
 
 const isInferredSchemaType = (node: ESTree.TSType): boolean => {
-  if (node.type !== 'TSTypeReference') return false
+  if (node.type !== "TSTypeReference") return false
   const name = node.typeName
-  if (name.type === 'TSQualifiedName' && name.left.type === 'Identifier') {
+  if (name.type === "TSQualifiedName" && name.left.type === "Identifier") {
     return SCHEMA_LIB_NAMES.has(name.left.name) && INFER_TYPE_METHODS.has(name.right.name)
   }
-  if (name.type === 'Identifier') {
+  if (name.type === "Identifier") {
     return INFER_TYPE_METHODS.has(name.name)
   }
   return false
@@ -53,10 +52,10 @@ const isInferredSchemaType = (node: ESTree.TSType): boolean => {
 
 export const schemaNamingRule = defineRule({
   meta: {
-    type: 'suggestion',
+    type: "suggestion",
     docs: {
       description:
-        'Enforce static module-level camelCase `*Schema` declarations, forbid schema factories and `*Scheme` typos, and omit `Schema` from derived types.',
+        "Enforce static module-level camelCase `*Schema` declarations, forbid schema factories and `*Scheme` typos, and omit `Schema` from derived types.",
     },
     messages: {
       typoScheme: "Use the `Schema` suffix instead of `Scheme` in '{{name}}'.",
@@ -72,13 +71,13 @@ export const schemaNamingRule = defineRule({
   createOnce(context) {
     return {
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier') return
+        if (node.id.type !== "Identifier") return
         const name = node.id.name
 
         if (SCHEME_TYPO.test(name)) {
           context.report({
             node: node.id,
-            messageId: 'typoScheme',
+            messageId: "typoScheme",
             data: { name },
           })
           return
@@ -88,7 +87,7 @@ export const schemaNamingRule = defineRule({
         if (SCHEMA_FACTORY_NAME.test(name) && isFunctionNode(unwrappedInit)) {
           context.report({
             node: node.id,
-            messageId: 'noSchemaFactory',
+            messageId: "noSchemaFactory",
             data: { name },
           })
           return
@@ -98,7 +97,7 @@ export const schemaNamingRule = defineRule({
           if (!isTopLevel(node)) {
             context.report({
               node: node.id,
-              messageId: 'mustBeTopLevel',
+              messageId: "mustBeTopLevel",
               data: { name },
             })
             return
@@ -107,7 +106,7 @@ export const schemaNamingRule = defineRule({
           if (!/^[a-z][a-zA-Z0-9]*Schema$/.test(name)) {
             context.report({
               node: node.id,
-              messageId: 'camelCaseSchemaName',
+              messageId: "camelCaseSchemaName",
               data: { name },
             })
           }
@@ -118,7 +117,7 @@ export const schemaNamingRule = defineRule({
         if (SCHEMA_FACTORY_NAME.test(node.id.name)) {
           context.report({
             node: node.id,
-            messageId: 'noSchemaFactory',
+            messageId: "noSchemaFactory",
             data: { name: node.id.name },
           })
         }
@@ -128,19 +127,19 @@ export const schemaNamingRule = defineRule({
         if (SCHEME_TYPO.test(name)) {
           context.report({
             node: node.id,
-            messageId: 'typoScheme',
+            messageId: "typoScheme",
             data: { name },
           })
           return
         }
 
-        if (name.endsWith('Schema') && isInferredSchemaType(node.typeAnnotation)) {
+        if (name.endsWith("Schema") && isInferredSchemaType(node.typeAnnotation)) {
           context.report({
             node: node.id,
-            messageId: 'noSchemaSuffixOnType',
+            messageId: "noSchemaSuffixOnType",
             data: {
               name,
-              suggested: name.slice(0, -'Schema'.length),
+              suggested: name.slice(0, -"Schema".length),
             },
           })
         }

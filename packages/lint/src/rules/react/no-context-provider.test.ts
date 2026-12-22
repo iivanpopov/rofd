@@ -1,10 +1,9 @@
-import { createRuleTester } from '../../lib/rule-tester'
-
-import { noContextProviderRule } from './no-context-provider'
+import { createRuleTester } from "../../lib/rule-tester"
+import { noContextProviderRule } from "./no-context-provider"
 
 const ruleTester = createRuleTester()
 
-ruleTester.run('no-context-provider', noContextProviderRule, {
+ruleTester.run("no-context-provider", noContextProviderRule, {
   valid: [
     `
       const ProductCardContext = createContext(null)
@@ -23,7 +22,7 @@ ruleTester.run('no-context-provider', noContextProviderRule, {
   ],
   invalid: [
     {
-      name: 'local createContext variable with .Provider',
+      name: "local createContext variable with .Provider",
       code: `
         const AuthCtx = createContext(null)
         const Root = ({ children }: { children: unknown }) => (
@@ -36,10 +35,10 @@ ruleTester.run('no-context-provider', noContextProviderRule, {
           <AuthCtx value={null}>{children}</AuthCtx>
         )
       `,
-      errors: [{ messageId: 'noContextProvider' }],
+      errors: [{ messageId: "noContextProvider" }],
     },
     {
-      name: 'imported *Context with .Provider',
+      name: "imported *Context with .Provider",
       code: `
         const Root = ({ children }: { children: unknown }) => (
           <ProductCardContext.Provider value={product}>{children}</ProductCardContext.Provider>
@@ -50,7 +49,7 @@ ruleTester.run('no-context-provider', noContextProviderRule, {
           <ProductCardContext value={product}>{children}</ProductCardContext>
         )
       `,
-      errors: [{ messageId: 'noContextProvider' }],
+      errors: [{ messageId: "noContextProvider" }],
     },
   ],
 })

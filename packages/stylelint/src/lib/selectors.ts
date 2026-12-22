@@ -1,6 +1,5 @@
-import type { AtRule, Node, Rule } from 'postcss'
-
-import selectorParser from 'postcss-selector-parser'
+import type { AtRule, Node, Rule } from "postcss"
+import selectorParser from "postcss-selector-parser"
 
 const CSS_MODULE_FILE = /\.module\.(?:css|scss|sass|less)$/i
 
@@ -37,7 +36,7 @@ export const extractClassTokens = (selector: string): ClassToken[] => {
         let isInsideGlobal = false
         let current = classNode.parent
         while (current) {
-          if (current.type === 'pseudo' && current.value === ':global') {
+          if (current.type === "pseudo" && current.value === ":global") {
             isInsideGlobal = true
             break
           }
@@ -86,7 +85,7 @@ export const extractGlobalPseudos = (selector: string): GlobalPseudoToken[] => {
   try {
     selectorParser((root) => {
       root.walkPseudos((pseudoNode) => {
-        if (pseudoNode.value === ':global') {
+        if (pseudoNode.value === ":global") {
           tokens.push({
             value: pseudoNode.toString(),
             sourceIndex: pseudoNode.sourceIndex,
@@ -104,8 +103,8 @@ export const extractGlobalPseudos = (selector: string): GlobalPseudoToken[] => {
 export const isTopLevelRule = (rule: Rule): boolean => {
   let current: Node | undefined = rule.parent
   while (current) {
-    if (current.type === 'rule') return false
-    if (current.type === 'atrule' && (current as AtRule).name === 'keyframes') return false
+    if (current.type === "rule") return false
+    if (current.type === "atrule" && (current as AtRule).name === "keyframes") return false
     current = current.parent
   }
   return true
@@ -113,9 +112,9 @@ export const isTopLevelRule = (rule: Rule): boolean => {
 
 export const fileBaseNameToCamelCase = (filePath: string | undefined): string | null => {
   if (!filePath) return null
-  const normalized = filePath.replace(/\\/g, '/')
-  const fileName = normalized.slice(normalized.lastIndexOf('/') + 1)
-  const baseName = fileName.replace(CSS_MODULE_FILE, '').replace(/\.[^.]+$/, '')
-  if (baseName.length === 0 || baseName === 'index') return null
+  const normalized = filePath.replace(/\\/g, "/")
+  const fileName = normalized.slice(normalized.lastIndexOf("/") + 1)
+  const baseName = fileName.replace(CSS_MODULE_FILE, "").replace(/\.[^.]+$/, "")
+  if (baseName.length === 0 || baseName === "index") return null
   return baseName.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
 }

@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery } from "@tanstack/react-query"
 
-import { sessionQueryOptions } from '../lib/session'
+import { sessionQueryOptions } from "../lib/session"
 
 export const useCurrentUser = () => {
   const query = useQuery(sessionQueryOptions())
