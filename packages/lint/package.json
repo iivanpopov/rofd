@@ -1,0 +1,58 @@
+{
+  "name": "@rofd/lint",
+  "version": "0.1.0",
+  "description": "Oxlint plugin for ROFD (Route-Oriented Fractal Design) architecture, TypeScript, and React conventions",
+  "keywords": [
+    "architecture",
+    "oxlint",
+    "oxlint-plugin",
+    "react",
+    "rofd",
+    "typescript",
+    "vite-plus"
+  ],
+  "license": "ISC",
+  "author": "Ivan Popov <iivanpopov@proton.me>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iivanpopov/rofd.git",
+    "directory": "packages/lint"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "import": "./dist/presets.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "oxlint": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.content {
+  width: 100%;
+  max-width: var(--container-width);
+  padding: var(--space-6) var(--space-4) var(--space-8);
+  margin: 0 auto;
+}

@@ -1,0 +1,59 @@
+{
+  "name": "@rofd/stylelint",
+  "version": "0.1.0",
+  "description": "Stylelint plugins and config for ROFD component-scoped CSS and CSS Modules conventions",
+  "keywords": [
+    "css",
+    "css-modules",
+    "rofd",
+    "stylelint",
+    "stylelint-config",
+    "stylelint-plugin"
+  ],
+  "license": "ISC",
+  "author": "Ivan Popov <iivanpopov@proton.me>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iivanpopov/rofd.git",
+    "directory": "packages/stylelint"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./plugins": {
+      "types": "./dist/plugins.d.ts",
+      "import": "./dist/plugins.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "test": "vp test run",
+    "test:watch": "vp test watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "postcss-selector-parser": "^7.1.0",
+    "stylelint-config-recess-order": "^7.10.1",
+    "stylelint-config-standard": "^41.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "postcss": "^8.5.3",
+    "stylelint": "^18.1.0",
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.11.1"
+  },
+  "peerDependencies": {
+    "stylelint": ">=16.0.0"
+  }
+}

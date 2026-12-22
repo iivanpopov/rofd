@@ -1,0 +1,26 @@
+{
+  "name": "rofd",
+  "version": "0.0.0",
+  "private": true,
+  "author": "Ivan Popov <iivanpopov@proton.me>",
+  "type": "module",
+  "scripts": {
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "lint:css": "stylelint --allow-empty-input 'examples/*/src/**/*.css'",
+    "check": "vp check && pnpm lint:css",
+    "test": "pnpm --filter @rofd/lint test && pnpm --filter @rofd/stylelint test",
+    "build:packages": "pnpm --filter @rofd/lint build && pnpm --filter @rofd/stylelint build",
+    "prepare": "lefthook install --reset-hooks-path"
+  },
+  "devDependencies": {
+    "@rofd/lint": "workspace:*",
+    "@rofd/stylelint": "workspace:*",
+    "@types/node": "^26.6.12",
+    "lefthook": "^2.3.3",
+    "stylelint": "^18.1.0",
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.11.1"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

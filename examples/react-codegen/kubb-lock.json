@@ -1,0 +1,17 @@
+{
+  "lockfileVersion": 1,
+  "files": {
+    "gen/api/client.ts": {
+      "source": "23ff8d60f4afced04f74b89d68b9ee18d6b2f622c3a4c8c3b975e621d2a81e99",
+      "output": "438e2e9d975fd7a50c593eb0dc1c73b3249ebef496b58492813165afefd52f9b"
+    },
+    "gen/api/queries.ts": {
+      "source": "ffd66eddd38077014d31fba979e1d8675a5bde7faf0abc9a3ff566490e441d43",
+      "output": "9807fef21103624a4abb3c5611fef58675dc86cf426f05e376771dfce538c213"
+    },
+    "gen/api/types.ts": {
+      "source": "97d708e675111ff682b7e488d30300e7b9fa844baefe2a6bb3c289f1a66ce580",
+      "output": "fbe76e441e7099918c28d13640a9b38c8750af7e597b606680b268963094d732"
+    }
+  }
+}

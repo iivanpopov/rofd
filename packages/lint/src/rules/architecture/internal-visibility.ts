@@ -1,0 +1,51 @@
+import { defineRule } from 'vite-plus/lint/plugins'
+
+import { createImportSourceVisitor } from '../../lib/imports'
+import {
+  getInternalOwners,
+  isPathInsidePrefix,
+  parseRofdPath,
+  resolveImportPath,
+} from '../../lib/paths'
+
+export const internalVisibilityRule = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Enforce that files inside <owner>/_/** are only imported within <owner>/**.',
+    },
+    messages: {
+      forbiddenInternalImport:
+        "Cannot import internal path '{{source}}' owned by '{{owner}}' from '{{importer}}'.",
+    },
+  },
+  createOnce(context) {
+    return createImportSourceVisitor(({ source, node }) => {
+      const importer = parseRofdPath(context.filename)
+      if (!importer) return
+      if (importer.layer === 'gen' || importer.layer === 'test') return
+
+      const resolved = resolveImportPath(context.filename, source)
+      if (!resolved.parsed) return
+
+      const owners = getInternalOwners(resolved.parsed)
+      if (owners.length === 0) return
+
+      for (const owner of owners) {
+        if (importer.isEntryFile && owner === 'src/app') continue
+        if (!isPathInsidePrefix(importer.relativePath, owner)) {
+          context.report({
+            node,
+            messageId: 'forbiddenInternalImport',
+            data: {
+              source,
+              owner,
+              importer: importer.relativePath,
+            },
+          })
+          return
+        }
+      }
+    })
+  },
+})
