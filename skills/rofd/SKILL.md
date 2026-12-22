@@ -42,9 +42,19 @@ Files directly under `src/` may import app infrastructure from `app/_/` without 
 
 Omit `_/` inside encapsulated units that already expose an `index.ts`.
 
-## Constants
+## Constants & Slice Ownership
 
-Use `SCREAMING_SNAKE_CASE` for static values at module scope. Keep a private constant beside its only consumer. Once exported, move it to the owning `constants/<topic>.ts` slice. For example, keep `APP_NAME`, `DOCS_ROUTE` and `GIT_CONFIG` together in `app/_/constants/site.ts`. Import them into `lib/site.ts` for URL builders and other functions. A route-specific value belongs in that route's `_/constants/`. Keep PascalCase for string enum objects such as `ProductSort`.
+Every declaration follows one rule: keep it private in its only consumer; once exported, move it to the matching slice at the LCA of its consumers. Composition containers (such as app shells and overlay mounts) only import and render domain units from their LCA rather than absorbing them.
+
+| Right-hand side of `=`                                                                                                             | Category         | Naming                                                        | Export slice  |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- | ------------- |
+| Literal data (primitive, array, object, regex, static view-map)                                                                    | Constant         | `SCREAMING_SNAKE_CASE`                                        | `constants/`  |
+| `as const` string enum object + same-named `type`                                                                                  | Enum             | `PascalCase`                                                  | `constants/`  |
+| Returns JSX (or component wrapper / compound namespace)                                                                            | Component        | `PascalCase`                                                  | `components/` |
+| `use*` hook function                                                                                                               | Hook             | `useCamelCase`                                                | `hooks/`      |
+| Functions, classes, `new` instances, factories (`queryClient`, `source`), Valibot schemas (`*Schema`), React contexts (`*Context`) | Logic / Instance | `camelCase` (`PascalCase` for classes, `*Schema`, `*Context`) | `lib/`        |
+
+Global stylesheets belong in `src/assets/styles/`. Keep static values like `APP_NAME`, `DOCS_ROUTE`, and `GIT_CONFIG` together in `constants/site.ts`, and import them into `lib/site.ts` for URL builders and other functions.
 
 ## Topic-Based `lib/`, Schemas, and `toResult`
 

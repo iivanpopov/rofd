@@ -7,7 +7,10 @@ import { internalVisibilityRule } from "./rules/architecture/internal-visibility
 import { layerBoundariesRule } from "./rules/architecture/layer-boundaries"
 import { moduleBoundariesRule } from "./rules/architecture/module-boundaries"
 import { noBarrelFilesRule } from "./rules/architecture/no-barrel-files"
+import { noSelfImportRule } from "./rules/architecture/no-self-import"
+import { noUnknownLayerRule } from "./rules/architecture/no-unknown-layer"
 import { routeIsolationRule } from "./rules/architecture/route-isolation"
+import { sliceContentRule } from "./rules/architecture/slice-content"
 import { sliceStructureRule } from "./rules/architecture/slice-structure"
 import { componentPropsTypeRule } from "./rules/react/component-props-type"
 import { hookSectionOrderRule } from "./rules/react/hook-section-order"
@@ -40,7 +43,10 @@ export const rules = {
   "import-paths": importPathsRule,
   "constant-placement": constantPlacementRule,
   "slice-structure": sliceStructureRule,
+  "slice-content": sliceContentRule,
   "no-barrel-files": noBarrelFilesRule,
+  "no-self-import": noSelfImportRule,
+  "no-unknown-layer": noUnknownLayerRule,
   "filename-case": filenameCaseRule,
 
   "no-default-export": noDefaultExportRule,

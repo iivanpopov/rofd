@@ -56,13 +56,19 @@ export const getConstEnumProperties = (name: string, node: ESTree.Node | null | 
   return stringProps
 }
 
-const isStaticData = (expression: ESTree.Node | null | undefined): boolean => {
+export const isStaticData = (
+  expression: ESTree.Node | null | undefined,
+  allowPascalIdentifier = false,
+): boolean => {
   const node = unwrapExpression(expression)
   switch (node?.type) {
     case "Literal":
       return true
     case "Identifier":
-      return CONSTANT_NAME.test(node.name)
+      return (
+        CONSTANT_NAME.test(node.name) ||
+        (allowPascalIdentifier && /^[A-Z][a-zA-Z0-9]*$/.test(node.name))
+      )
     case "MemberExpression":
       return (
         node.object.type === "Identifier" &&
@@ -79,30 +85,55 @@ const isStaticData = (expression: ESTree.Node | null | undefined): boolean => {
         node.callee.property.type === "Identifier" &&
         node.callee.property.name === "freeze" &&
         node.arguments.length === 1 &&
-        isStaticData(node.arguments[0])
+        isStaticData(node.arguments[0], allowPascalIdentifier)
       )
     case "TemplateLiteral":
-      return node.expressions.every(isStaticData)
+      return node.expressions.every((expr) => isStaticData(expr, allowPascalIdentifier))
     case "UnaryExpression":
-      return ["+", "-", "!", "~"].includes(node.operator) && isStaticData(node.argument)
+      return (
+        ["+", "-", "!", "~"].includes(node.operator) &&
+        isStaticData(node.argument, allowPascalIdentifier)
+      )
     case "BinaryExpression":
-      return isStaticData(node.left) && isStaticData(node.right)
+      return (
+        isStaticData(node.left, allowPascalIdentifier) &&
+        isStaticData(node.right, allowPascalIdentifier)
+      )
     case "ArrayExpression":
-      return node.elements.every(isStaticData)
+      return node.elements.every((element) => isStaticData(element, true))
     case "SpreadElement":
-      return isStaticData(node.argument)
+      return isStaticData(node.argument, allowPascalIdentifier)
     case "ObjectExpression":
       return node.properties.every((prop) =>
         prop.type === "SpreadElement"
-          ? isStaticData(prop.argument)
+          ? isStaticData(prop.argument, true)
           : prop.kind === "init" &&
             !prop.method &&
-            (!prop.computed || isStaticData(prop.key)) &&
-            isStaticData(prop.value),
+            (!prop.computed || isStaticData(prop.key, allowPascalIdentifier)) &&
+            isStaticData(prop.value, true),
       )
     default:
       return false
   }
+}
+
+const isCompoundNamespace = (name: string, expression: ESTree.Node | null | undefined): boolean => {
+  if (!/^[A-Z][a-zA-Z0-9]*$/.test(name) || !/[a-z]/.test(name)) return false
+  const node = unwrapExpression(expression)
+  if (node?.type !== "ObjectExpression" || node.properties.length === 0) return false
+  return node.properties.every((prop) => {
+    if (prop.type !== "Property" || prop.computed || prop.method || prop.kind !== "init") {
+      return false
+    }
+    const key = getStaticKeyName(prop.key)
+    const value = unwrapExpression(prop.value)
+    return (
+      key !== null &&
+      /^[A-Z][a-zA-Z0-9]*$/.test(key) &&
+      value?.type === "Identifier" &&
+      /^[A-Z][a-zA-Z0-9]*$/.test(value.name)
+    )
+  })
 }
 
 export const getModuleConstants = (program: ESTree.Program) => {
@@ -130,7 +161,9 @@ export const getModuleConstants = (program: ESTree.Program) => {
     const declaration = isExport ? statement.declaration : statement
     if (declaration?.type !== "VariableDeclaration" || declaration.kind !== "const") continue
     for (const { id, init } of declaration.declarations) {
-      if (id.type !== "Identifier" || !isStaticData(init)) continue
+      if (id.type !== "Identifier") continue
+      if (isCompoundNamespace(id.name, init)) continue
+      if (!isStaticData(init)) continue
       if (isExport) exported.add(id.name)
       constants.push({ id, isEnum: !!getConstEnumProperties(id.name, init) })
     }

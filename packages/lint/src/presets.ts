@@ -10,7 +10,10 @@ export const architectureRules: RulePreset = {
   "rofd/import-paths": "error",
   "rofd/constant-placement": "error",
   "rofd/slice-structure": "error",
+  "rofd/slice-content": "error",
   "rofd/no-barrel-files": "error",
+  "rofd/no-self-import": "error",
+  "rofd/no-unknown-layer": "error",
   "rofd/filename-case": "error",
   "import/no-cycle": "error",
 }
