@@ -11,7 +11,7 @@ export const architectureRules: RulePreset = {
   "rofd/slice-structure": "error",
   "rofd/no-barrel-files": "error",
   "rofd/filename-case": "error",
-  "import/no-default-export": "error",
+  "rofd/no-default-export": "error",
   "import/no-cycle": "error",
 }
 

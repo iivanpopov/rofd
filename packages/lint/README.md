@@ -31,12 +31,12 @@ export default defineConfig({
 
 ## Presets
 
-| Preset              | Rules Included                                                                                                                                                                                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `architectureRules` | Layer direction (`common <- api <- modules <- app`), `_/` internal visibility, module and multi-file slice boundaries, route isolation, `#` import aliases, fractal slices, barrel bans, `kebab-case` filenames, `import/no-default-export`, `import/no-cycle`. |
-| `tsRules`           | `only-why-comments`, `no-inline-type-export`, `explicit-length-check`, `no-ts-enum`, `const-enum-style`, `handler-naming`, `naming-abbreviations`, `schema-naming`, `ref-naming`, plus TypeScript, import, and arrow-function rules.                            |
-| `reactRules`        | `no-context-provider`, `no-react-default-import`, `component-props-type`, `one-component-per-file`, `no-jsx-ternary`, `no-hook-destructuring`, `model-hook-structure`, `hook-section-order`, plus React 19 `use` and hooks rules.                               |
-| `recommendedRules`  | Combines `architectureRules`, `tsRules`, and `reactRules`.                                                                                                                                                                                                      |
+| Preset              | Rules Included                                                                                                                                                                                                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `architectureRules` | Layer direction (`common <- api <- modules <- app`), `_/` internal visibility, module and multi-file slice boundaries, route isolation, `#` import aliases, fractal slices, barrel bans, `kebab-case` filenames, `no-default-export` (allowed in `*.config.*`), `import/no-cycle`. |
+| `tsRules`           | `only-why-comments`, `no-inline-type-export`, `explicit-length-check`, `no-ts-enum`, `const-enum-style`, `handler-naming`, `naming-abbreviations`, `schema-naming`, `ref-naming`, plus TypeScript, import, and arrow-function rules.                                               |
+| `reactRules`        | `no-context-provider`, `no-react-default-import`, `component-props-type`, `one-component-per-file`, `no-jsx-ternary`, `no-hook-destructuring`, `model-hook-structure`, `hook-section-order`, plus React 19 `use` and hooks rules.                                                  |
+| `recommendedRules`  | Combines `architectureRules`, `tsRules`, and `reactRules`.                                                                                                                                                                                                                         |
 
 ## License
 

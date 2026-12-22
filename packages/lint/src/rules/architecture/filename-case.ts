@@ -6,8 +6,20 @@ const KEBAB_CASE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ROUTE_GROUP_REGEX = /^\([a-z0-9]+(?:-[a-z0-9]+)*\)$/
 const PATHLESS_LAYOUT_REGEX = /^_[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DYNAMIC_PARAM_REGEX = /^\$[a-z][a-zA-Z0-9]*$/
+const TANSTACK_ROUTE_PART_REGEX =
+  /^(?:[a-z0-9]+|\{\$\}|\{\$[a-z][a-zA-Z0-9]*\}|\$[a-z][a-zA-Z0-9]*|\$)(?:-(?:[a-z0-9]+|\{\$\}|\{\$[a-z][a-zA-Z0-9]*\}|\$[a-z][a-zA-Z0-9]*))*$/
 
 const CONVENTIONAL_FILES = new Set(["README", "AGENTS", "CLAUDE", "LICENSE", "Dockerfile"])
+
+const isTanStackRouteSegment = (candidate: string): boolean => {
+  if (candidate === "__root" || candidate === "$") return true
+  if (ROUTE_GROUP_REGEX.test(candidate)) return true
+  if (PATHLESS_LAYOUT_REGEX.test(candidate)) return true
+  if (DYNAMIC_PARAM_REGEX.test(candidate)) return true
+
+  const parts = candidate.split("[.]")
+  return parts.every((part) => part.length > 0 && TANSTACK_ROUTE_PART_REGEX.test(part))
+}
 
 const isValidSegment = (
   segment: string,
@@ -25,10 +37,7 @@ const isValidSegment = (
   if (KEBAB_CASE_REGEX.test(candidate)) return true
 
   if (options.layer === "app" && !options.isInsideInternal) {
-    if (candidate === "__root") return true
-    if (ROUTE_GROUP_REGEX.test(candidate)) return true
-    if (PATHLESS_LAYOUT_REGEX.test(candidate)) return true
-    if (DYNAMIC_PARAM_REGEX.test(candidate)) return true
+    if (isTanStackRouteSegment(candidate)) return true
   }
 
   if (options.layer === "api" && !options.isInsideInternal) {

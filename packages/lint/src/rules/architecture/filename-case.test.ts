@@ -26,6 +26,26 @@ ruleTester.run("filename-case", filenameCaseRule, {
       code: "export const x = 1",
     },
     {
+      name: "splat route $.tsx in src/app/",
+      filename: "/repo/src/app/docs/$.tsx",
+      code: "export const x = 1",
+    },
+    {
+      name: "escaped-dot static route in src/app/",
+      filename: "/repo/src/app/llms-full[.]txt.ts",
+      code: "export const x = 1",
+    },
+    {
+      name: "wrapped splat with escaped-dot route in src/app/",
+      filename: "/repo/src/app/docs/{$}[.]md.ts",
+      code: "export const x = 1",
+    },
+    {
+      name: "wrapped param prefix route in src/app/",
+      filename: "/repo/src/app/posts/post-{$postId}.tsx",
+      code: "export const x = 1",
+    },
+    {
       name: "dynamic URL segment in src/api/",
       filename: "/repo/src/api/products/category/$slug.ts",
       code: "export const x = 1",
@@ -56,9 +76,21 @@ ruleTester.run("filename-case", filenameCaseRule, {
       errors: [{ messageId: "invalidSegmentCase" }],
     },
     {
+      name: "unescaped dot in non-extension basename is forbidden",
+      filename: "/repo/src/app/_/lib/layout.shared.tsx",
+      code: "export const x = 1",
+      errors: [{ messageId: "invalidSegmentCase" }],
+    },
+    {
       name: "router dynamic segment syntax is forbidden inside _/",
       filename: "/repo/src/app/products/$productId/_/components/$Item.tsx",
       code: "export const Item = () => null",
+      errors: [{ messageId: "invalidSegmentCase" }],
+    },
+    {
+      name: "escaped-dot route syntax is forbidden inside _/",
+      filename: "/repo/src/app/_/lib/{$}[.]md.ts",
+      code: "export const x = 1",
       errors: [{ messageId: "invalidSegmentCase" }],
     },
   ],

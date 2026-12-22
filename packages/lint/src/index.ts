@@ -6,6 +6,7 @@ import { internalVisibilityRule } from "./rules/architecture/internal-visibility
 import { layerBoundariesRule } from "./rules/architecture/layer-boundaries"
 import { moduleBoundariesRule } from "./rules/architecture/module-boundaries"
 import { noBarrelFilesRule } from "./rules/architecture/no-barrel-files"
+import { noDefaultExportRule } from "./rules/architecture/no-default-export"
 import { routeIsolationRule } from "./rules/architecture/route-isolation"
 import { sliceStructureRule } from "./rules/architecture/slice-structure"
 import { componentPropsTypeRule } from "./rules/react/component-props-type"
@@ -37,6 +38,7 @@ export const rules = {
   "import-paths": importPathsRule,
   "slice-structure": sliceStructureRule,
   "no-barrel-files": noBarrelFilesRule,
+  "no-default-export": noDefaultExportRule,
   "filename-case": filenameCaseRule,
 
   "no-inline-type-export": noInlineTypeExportRule,
