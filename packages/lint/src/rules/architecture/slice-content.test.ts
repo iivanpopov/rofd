@@ -35,10 +35,10 @@ ruleTester.run("slice-content", sliceContentRule, {
       `,
     },
     {
-      name: "functions, schemas, contexts, and config builders in lib/",
-      filename: "/repo/src/app/_/lib/base-options.tsx",
+      name: "functions, schemas, contexts, and runtime instances in lib/",
+      filename: "/repo/src/app/_/lib/query.ts",
       code: `
-        export const baseOptions = () => ({ title: <span>Kanjou</span> })
+        export const createConfig = () => ({ title: "Kanjou" })
         export const queryClient = new QueryClient()
         export const AuthContext = createContext(null)
         export const UserSchema = v.object({})
@@ -105,7 +105,13 @@ ruleTester.run("slice-content", sliceContentRule, {
       name: "React component exported from lib/",
       filename: "/repo/src/common/lib/badge.tsx",
       code: "export const StatusBadge = () => <span />",
-      errors: [{ messageId: "invalidLibExport" }],
+      errors: [{ messageId: "invalidLibExport" }, { messageId: "jsxInLib" }],
+    },
+    {
+      name: "camelCase helper returning JSX in lib/",
+      filename: "/repo/src/app/_/lib/base-options.tsx",
+      code: "export const baseOptions = () => ({ nav: { title: <span>Kanjou</span> } })",
+      errors: [{ messageId: "jsxInLib" }],
     },
   ],
 })

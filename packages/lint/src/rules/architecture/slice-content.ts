@@ -1,7 +1,9 @@
 import { defineRule } from "vite-plus/lint/plugins"
 
+import { findNodes } from "../../lib/ast"
 import { getConstantSource } from "../../lib/constant"
 import { getNearestSliceContainer, inspectModule, isIndexFileName } from "../../lib/paths"
+import { isJsxNode } from "../../lib/react"
 import { getExportedDeclarations } from "../../lib/slice-exports"
 
 export const sliceContentRule = defineRule({
@@ -20,6 +22,7 @@ export const sliceContentRule = defineRule({
         "Slice 'components/' may only export React components and types. Move '{{name}}' out of 'components/'.",
       invalidLibExport:
         "Slice 'lib/' may not export React {{kind}} '{{name}}'. Move it to '{{targetSlice}}/'.",
+      jsxInLib: "JSX is not allowed in 'lib/'. Move UI rendering to 'components/'.",
     },
   },
   createOnce(context) {
@@ -36,6 +39,20 @@ export const sliceContentRule = defineRule({
         if (!container) return
 
         const slice = container.sliceSegment
+        if (slice === "lib") {
+          const jsxNodes = findNodes(
+            node,
+            (current): current is typeof current => isJsxNode(current),
+            { skipSubtree: (_current, parent) => isJsxNode(parent) },
+          )
+          for (const jsxNode of jsxNodes) {
+            context.report({
+              node: jsxNode,
+              messageId: "jsxInLib",
+            })
+          }
+        }
+
         const exports = getExportedDeclarations(node)
         if (exports.length === 0) return
 
