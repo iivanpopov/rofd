@@ -30,7 +30,7 @@ const SCHEME_TYPO = /Scheme$/
 
 const isSchemaBuilderCall = (node: ESTree.Node | null | undefined): boolean => {
   const unwrapped = unwrapExpression(node)
-  if (!unwrapped || unwrapped.type !== "CallExpression") return false
+  if (unwrapped?.type !== "CallExpression") return false
 
   const memberPath = getMemberPath(unwrapped.callee)
   if (!memberPath || memberPath.length < 2) return false

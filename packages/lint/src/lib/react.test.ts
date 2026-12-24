@@ -14,7 +14,7 @@ import {
 } from "./react"
 import { parseTestAst } from "./rule-tester"
 
-it("identifies component names, hook names, and model hook group keys", () => {
+it("Should identify component names, hook names, and model hook group keys", () => {
   expect(isComponentName("ProductCard")).toBe(true)
   expect(isComponentName("productCard")).toBe(false)
   expect(isHookName("useAuth")).toBe(true)
@@ -24,7 +24,7 @@ it("identifies component names, hook names, and model hook group keys", () => {
   expect(isModelGroupKey("handlers")).toBe(false)
 })
 
-it("returnsJsx detects direct JSX returns without being fooled by nested JSX factories", () => {
+it("Should detect direct JSX returns without matching nested JSX factories", () => {
   const program = parseTestAst(`
     const Card = () => <div>hello</div>
     const Conditional = ({ show }: { show: boolean }) => {
@@ -49,7 +49,7 @@ it("returnsJsx detects direct JSX returns without being fooled by nested JSX fac
   expect(isReactComponentFunction(fns[0], "renderCard")).toBe(false)
 })
 
-it("getHookCallName and classifyHookCall classify standalone and member hook calls", () => {
+it("Should classify standalone and member hook calls", () => {
   const program = parseTestAst(`
     const search = route.useSearch()
     const [open, setOpen] = useState(false)
@@ -73,7 +73,7 @@ it("getHookCallName and classifyHookCall classify standalone and member hook cal
     category: classifyHookCall(call),
   }))
 
-  expect(summary).toEqual([
+  expect(summary).toStrictEqual([
     { name: "useSearch", category: "router" },
     { name: "useState", category: "state" },
     { name: "useSuspenseQuery", category: "query" },
@@ -87,14 +87,14 @@ it("getHookCallName and classifyHookCall classify standalone and member hook cal
   ])
 })
 
-it("getJsxTagName formats simple and member JSX tags", () => {
+it("Should format simple and member JSX tag names", () => {
   const program = parseTestAst(`const el = <ProductCard.Root><Button /></ProductCard.Root>`)
   const openings = findNodes(
     program,
     (node): node is ESTree.JSXOpeningElement => node.type === "JSXOpeningElement",
   )
 
-  expect(openings.map((opening) => getJsxTagName(opening.name))).toEqual([
+  expect(openings.map((opening) => getJsxTagName(opening.name))).toStrictEqual([
     "ProductCard.Root",
     "Button",
   ])

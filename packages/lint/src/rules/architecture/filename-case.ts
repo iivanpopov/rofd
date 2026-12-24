@@ -1,29 +1,18 @@
 import { defineRule } from "vite-plus/lint/plugins"
 
 import { parseRofdPath, stripFileExtensions } from "../../lib/paths"
+import { isKitRouteSegment, kitSourceBasename } from "../../lib/sveltekit"
+import { isTanStackRouteSegment } from "../../lib/tanstack-router"
 
 const KEBAB_CASE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const ROUTE_GROUP_REGEX = /^\([a-z0-9]+(?:-[a-z0-9]+)*\)$/
-const PATHLESS_LAYOUT_REGEX = /^_[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DYNAMIC_PARAM_REGEX = /^\$[a-z][a-zA-Z0-9]*$/
-const TANSTACK_ROUTE_PART_REGEX =
-  /^(?:[a-z0-9]+|\{\$\}|\{\$[a-z][a-zA-Z0-9]*\}|\$[a-z][a-zA-Z0-9]*|\$)(?:-(?:[a-z0-9]+|\{\$\}|\{\$[a-z][a-zA-Z0-9]*\}|\$[a-z][a-zA-Z0-9]*))*$/
 
 const CONVENTIONAL_FILES = new Set(["README", "AGENTS", "CLAUDE", "LICENSE", "Dockerfile"])
-
-const isTanStackRouteSegment = (candidate: string): boolean => {
-  if (candidate === "__root" || candidate === "$") return true
-  if (ROUTE_GROUP_REGEX.test(candidate)) return true
-  if (PATHLESS_LAYOUT_REGEX.test(candidate)) return true
-  if (DYNAMIC_PARAM_REGEX.test(candidate)) return true
-
-  const parts = candidate.split("[.]")
-  return parts.every((part) => part.length > 0 && TANSTACK_ROUTE_PART_REGEX.test(part))
-}
 
 const isValidSegment = (
   segment: string,
   options: {
+    router: unknown
     layer: string | null
     isInsideInternal: boolean
     isFileName: boolean
@@ -36,8 +25,16 @@ const isValidSegment = (
   if (options.isFileName && CONVENTIONAL_FILES.has(candidate)) return true
   if (KEBAB_CASE_REGEX.test(candidate)) return true
 
-  if (options.layer === "app" && !options.isInsideInternal) {
-    if (isTanStackRouteSegment(candidate)) return true
+  if (options.layer === "routes" && !options.isInsideInternal) {
+    if (!options.isFileName && /^\([a-z0-9]+(?:-[a-z0-9]+)*\)$/.test(segment)) return true
+    if (options.router === "tanstack" && isTanStackRouteSegment(candidate)) return true
+    if (options.router === "sveltekit" && isKitRouteSegment(segment, options.isFileName)) {
+      return true
+    }
+  }
+
+  if (options.isFileName && options.router === "sveltekit" && kitSourceBasename(segment)) {
+    return true
   }
 
   if (options.layer === "api" && !options.isInsideInternal) {
@@ -49,6 +46,7 @@ const isValidSegment = (
 
 export const filenameCaseRule = defineRule({
   meta: {
+    schema: [{ enum: ["tanstack", "sveltekit"] }],
     type: "problem",
     docs: {
       description:
@@ -66,12 +64,22 @@ export const filenameCaseRule = defineRule({
         if (!parsed) return
         if (parsed.layer === "gen" || parsed.layer === "test") return
 
+        const segments =
+          parsed.layer === "modules" ? parsed.relativePath.split("/").slice(2) : parsed.segments
+        const layer = parsed.layer === "modules" ? "routes" : parsed.layer
         let isInsideInternal = false
-        for (let i = 0; i < parsed.segments.length; i += 1) {
-          const segment = parsed.segments[i]
-          const isFileName = i === parsed.segments.length - 1
+        for (let i = 0; i < segments.length; i += 1) {
+          const segment = segments[i]
+          const isFileName = i === segments.length - 1
 
-          if (!isValidSegment(segment, { layer: parsed.layer, isInsideInternal, isFileName })) {
+          if (
+            !isValidSegment(segment, {
+              router: context.options[0],
+              layer,
+              isInsideInternal,
+              isFileName,
+            })
+          ) {
             context.report({
               node,
               messageId: "invalidSegmentCase",

@@ -1,38 +1,45 @@
 import { createRuleTester } from "../../lib/rule-tester"
 import { modelHookStructureRule } from "./model-hook-structure"
 
-const ruleTester = createRuleTester()
-
-ruleTester.run("model-hook-structure", modelHookStructureRule, {
+createRuleTester().run("model-hook-structure", modelHookStructureRule, {
   valid: [
-    `
-      export const useProfilePage = () => {
-        return {
-          refs: { listRef },
-          state: { isOpen },
-          queries: { profileQuery },
-          mutations: { updateMutation },
-          functions: { handleSave },
-          features: { form },
+    {
+      name: "Should allow canonical group order in model hook return",
+      code: `
+        export const useProfilePage = () => {
+          return {
+            refs: { listRef },
+            state: { isOpen },
+            queries: { profileQuery },
+            mutations: { updateMutation },
+            functions: { handleSave },
+            features: { form },
+          }
         }
-      }
-    `,
-    `
-      const LoginPage = () => {
-        const { state, functions, features } = useLoginForm()
-        return <div />
-      }
-    `,
-    `
-      export const useCurrentUser = () => {
-        const query = useQuery(opts)
-        return { user: query.data, isLoading: query.isLoading }
-      }
-    `,
+      `,
+    },
+    {
+      name: "Should allow canonical group order when destructuring model hook result",
+      code: `
+        const LoginPage = () => {
+          const { state, functions, features } = useLoginForm()
+          return <div />
+        }
+      `,
+    },
+    {
+      name: "Should ignore non-model hooks returning flat properties",
+      code: `
+        export const useCurrentUser = () => {
+          const query = useQuery(opts)
+          return { user: query.data, isLoading: query.isLoading }
+        }
+      `,
+    },
   ],
   invalid: [
     {
-      name: "out-of-order groups in model hook return",
+      name: "Should reject out-of-order groups in model hook return",
       code: `
         export const useLoginForm = () => {
           return {
@@ -45,7 +52,7 @@ ruleTester.run("model-hook-structure", modelHookStructureRule, {
       errors: [{ messageId: "invalidGroupOrder" }],
     },
     {
-      name: "unknown top-level key in model hook return",
+      name: "Should reject unknown top-level key in model hook return",
       code: `
         export const useProfilePage = () => {
           return {
@@ -58,7 +65,7 @@ ruleTester.run("model-hook-structure", modelHookStructureRule, {
       errors: [{ messageId: "unknownModelGroup" }],
     },
     {
-      name: "out-of-order groups in model hook destructuring",
+      name: "Should reject out-of-order groups in model hook destructuring",
       code: `
         const LoginPage = () => {
           const { state, features, functions } = useLoginForm()

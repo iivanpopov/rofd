@@ -1,9 +1,13 @@
 import { expect, it } from "vite-plus/test"
 
 import { lintRule } from "../lib/rule-tester"
-import { dataAttributeStylePlugin, dataAttributeStyleRuleName } from "./data-attribute-style"
+import {
+  dataAttributeStyleMessages,
+  dataAttributeStylePlugin,
+  dataAttributeStyleRuleName,
+} from "./data-attribute-style"
 
-it("allows kebab-case data-* attributes and presence-only booleans", async () => {
+it("Should allow kebab-case data-* attributes and presence-only booleans", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -17,11 +21,26 @@ it("allows kebab-case data-* attributes and presence-only booleans", async () =>
     `,
   })
 
-  expect(result.parseErrors).toEqual([])
-  expect(result.warnings).toEqual([])
+  expect(result.warnings).toStrictEqual([])
 })
 
-it("rejects camelCase or snake_case data-* attributes", async () => {
+it("Should ignore data-* attributes inside Svelte :global selectors and blocks", async () => {
+  const result = await lintRule({
+    plugin: dataAttributeStylePlugin,
+    ruleName: dataAttributeStyleRuleName,
+    codeFilename: "src/routes/_/components/card.svelte",
+    code: `
+      .root :global([data-loading='true']) {}
+      .root :global {
+        [data-isActive] {}
+      }
+    `,
+  })
+
+  expect(result.warnings).toStrictEqual([])
+})
+
+it("Should reject camelCase and snake_case data-* attributes", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -33,10 +52,13 @@ it("rejects camelCase or snake_case data-* attributes", async () => {
     `,
   })
 
-  expect(result.warnings.length).toBe(2)
+  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
+    dataAttributeStyleMessages.invalidCase("data-isActive"),
+    dataAttributeStyleMessages.invalidCase("data-ui_state"),
+  ])
 })
 
-it("rejects boolean string values true/false on data-* attributes", async () => {
+it("Should reject boolean string values on data-* attributes", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
@@ -48,16 +70,20 @@ it("rejects boolean string values true/false on data-* attributes", async () => 
     `,
   })
 
-  expect(result.warnings.length).toBe(2)
+  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
+    dataAttributeStyleMessages.noBooleanValue("[data-loading='true']", "data-loading"),
+    dataAttributeStyleMessages.noBooleanValue("[data-disabled='false']", "data-disabled"),
+  ])
 })
 
-it("rejects legacy data-ui-size attribute", async () => {
+it("Should reject legacy data-ui-size attribute", async () => {
   const result = await lintRule({
     plugin: dataAttributeStylePlugin,
     ruleName: dataAttributeStyleRuleName,
     code: `.root[data-ui-size='sm'] {}`,
   })
 
-  expect(result.warnings.length).toBe(1)
-  expect(result.warnings[0].text).toContain("data-size")
+  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
+    dataAttributeStyleMessages.legacyUiSize(),
+  ])
 })

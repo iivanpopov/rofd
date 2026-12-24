@@ -1,5 +1,6 @@
 import { defineRule } from "vite-plus/lint/plugins"
 
+import { classifyReactExport } from "./react-exports"
 import { createRuleTester } from "./rule-tester"
 import { getExportedDeclarations } from "./slice-exports"
 
@@ -26,7 +27,9 @@ const assertKindsRule = defineRule({
   createOnce(context) {
     return {
       Program(node) {
-        const actual = getExportedDeclarations(node).map((entry) => `${entry.name}:${entry.kind}`)
+        const actual = getExportedDeclarations(node, classifyReactExport).map(
+          (entry) => `${entry.name}:${entry.kind}`,
+        )
         if (JSON.stringify(actual) !== JSON.stringify(EXPECTED_KINDS)) {
           context.report({
             node,
@@ -42,7 +45,7 @@ const assertKindsRule = defineRule({
 createRuleTester().run("slice-exports", assertKindsRule, {
   valid: [
     {
-      name: "classifies constants, enums, view-maps, hooks, components, and runtime exports",
+      name: "Should classify constants, enums, view-maps, hooks, components, and runtime exports",
       filename: "/repo/src/common/lib/sample.tsx",
       code: `
         export const PAGE_SIZE = 20

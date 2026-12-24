@@ -1,34 +1,41 @@
 import { createRuleTester } from "../../lib/rule-tester"
 import { componentPropsTypeRule } from "./component-props-type"
 
-const ruleTester = createRuleTester()
-
-ruleTester.run("component-props-type", componentPropsTypeRule, {
+createRuleTester().run("component-props-type", componentPropsTypeRule, {
   valid: [
-    `
-      export interface ButtonProps {
-        label: string
-      }
-      export const Button = ({ label }: ButtonProps) => <button>{label}</button>
-    `,
-    `
-      export interface UseAuthOptions {
-        redirectTo?: string
-      }
-      export const useAuth = (options: UseAuthOptions) => options
-    `,
-    `
-      const ProductCardRoot = ({ product }: ProductCardRootProps) => <article>{product}</article>
-    `,
+    {
+      name: "Should allow matching <ComponentName>Props interface",
+      code: `
+        export interface ButtonProps {
+          label: string
+        }
+        export const Button = ({ label }: ButtonProps) => <button>{label}</button>
+      `,
+    },
+    {
+      name: "Should allow Options suffix on hook parameter type",
+      code: `
+        export interface UseAuthOptions {
+          redirectTo?: string
+        }
+        export const useAuth = (options: UseAuthOptions) => options
+      `,
+    },
+    {
+      name: "Should allow externally declared matching <ComponentName>Props type",
+      code: `
+        const ProductCardRoot = ({ product }: ProductCardRootProps) => <article>{product}</article>
+      `,
+    },
   ],
   invalid: [
     {
-      name: "inline object props type on component",
+      name: "Should reject inline object props type on component",
       code: "export const Button = ({ label }: { label: string }) => <button>{label}</button>",
       errors: [{ messageId: "noInlinePropsType" }],
     },
     {
-      name: "mismatched props type name on component",
+      name: "Should reject mismatched props type name on component",
       code: `
         interface CardConfig { title: string }
         export const ProductCard = ({ title }: CardConfig) => <div>{title}</div>
@@ -36,7 +43,7 @@ ruleTester.run("component-props-type", componentPropsTypeRule, {
       errors: [{ messageId: "mismatchedPropsName" }],
     },
     {
-      name: "Props suffix used on hook options parameter",
+      name: "Should reject Props suffix on hook options parameter",
       code: `
         interface UseAuthProps { redirect?: string }
         export const useAuth = (options: UseAuthProps) => options
@@ -44,7 +51,7 @@ ruleTester.run("component-props-type", componentPropsTypeRule, {
       errors: [{ messageId: "noPropsOnNonComponent" }, { messageId: "noPropsOnNonComponent" }],
     },
     {
-      name: "Props suffix used on non-component helper function",
+      name: "Should reject Props suffix on non-component helper function",
       code: `
         interface FormatDateProps { date: Date }
         export const formatDate = (options: FormatDateProps) => options.date.toISOString()

@@ -18,7 +18,7 @@ export const oneComponentPerFileRule = defineRule({
   },
   createOnce(context) {
     let localComponents = new Set<string>()
-    let exportedComponents: { name: string; node: ESTree.Node }[] = []
+    let exportedComponents: Array<{ name: string; node: ESTree.Node }> = []
 
     const registerExportedComponent = (name: string, node: ESTree.Node): void => {
       if (exportedComponents.some((entry) => entry.name === name)) return
@@ -31,7 +31,7 @@ export const oneComponentPerFileRule = defineRule({
     ): boolean => {
       if (!isComponentName(name)) return false
       const unwrapped = unwrapExpression(init)
-      if (!unwrapped || unwrapped.type !== "ObjectExpression") return false
+      if (unwrapped?.type !== "ObjectExpression") return false
       if (unwrapped.properties.length === 0) return false
       return unwrapped.properties.some(
         (prop) =>

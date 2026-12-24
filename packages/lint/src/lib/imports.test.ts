@@ -31,7 +31,7 @@ const collectImportsFromCode = (code: string): ImportSourceInfo[] => {
     })
 
     tester.run("collect-imports", rule, {
-      valid: [{ code, filename: "/project/src/app/index.tsx" }],
+      valid: [{ code, filename: "/project/src/routes/index.tsx" }],
       invalid: [],
     })
   } finally {
@@ -42,15 +42,15 @@ const collectImportsFromCode = (code: string): ImportSourceInfo[] => {
   return collected
 }
 
-it("createImportSourceVisitor extracts static, type-only, re-export, dynamic, and TS import() sources", () => {
+it("Should extract static, type-only, re-export, dynamic, and TS import() sources", () => {
   const imports = collectImportsFromCode(`
     import { Button } from '#common/components/button'
     import type { Product } from '#api/products'
     export { ProductCard } from './components/product-card'
     export type { AuthUser } from '#api/auth/me'
     export * from './constants'
-    const lazy = () => import('#app/_/modules/auth')
-    type LazyType = import('#app/_/modules/products').ProductCardRootProps
+    const lazy = () => import('#routes/_/modules/auth')
+    type LazyType = import('#routes/_/modules/products').ProductCardRootProps
   `)
 
   expect(
@@ -59,22 +59,22 @@ it("createImportSourceVisitor extracts static, type-only, re-export, dynamic, an
       kind: item.kind,
       isTypeOnly: item.isTypeOnly,
     })),
-  ).toEqual([
+  ).toStrictEqual([
     { source: "#common/components/button", kind: "import", isTypeOnly: false },
     { source: "#api/products", kind: "import", isTypeOnly: true },
     { source: "./components/product-card", kind: "export-named", isTypeOnly: false },
     { source: "#api/auth/me", kind: "export-named", isTypeOnly: true },
     { source: "./constants", kind: "export-all", isTypeOnly: false },
-    { source: "#app/_/modules/auth", kind: "dynamic-import", isTypeOnly: false },
-    { source: "#app/_/modules/products", kind: "ts-import-type", isTypeOnly: true },
+    { source: "#routes/_/modules/auth", kind: "dynamic-import", isTypeOnly: false },
+    { source: "#routes/_/modules/products", kind: "ts-import-type", isTypeOnly: true },
   ])
 })
 
-it("createImportSourceVisitor ignores non-literal dynamic imports and local exports without source", () => {
+it("Should ignore non-literal dynamic imports and local exports without source", () => {
   const imports = collectImportsFromCode(`
     export const x = 1
     const load = (name: string) => import(name)
   `)
 
-  expect(imports).toEqual([])
+  expect(imports).toStrictEqual([])
 })

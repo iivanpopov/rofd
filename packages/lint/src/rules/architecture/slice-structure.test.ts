@@ -17,18 +17,16 @@ const source = createModuleFixture(
   "mixed/index.ts",
   "mixed/google/index.ts",
 )
-const ruleTester = createRuleTester()
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "rofd-slice-test-"))
 const validEntityDir = path.join(tmpRoot, "src", "common", "components", "button")
 const bareGroupDir = path.join(tmpRoot, "src", "common", "components", "cards")
 const singleFileDir = path.join(tmpRoot, "src", "common", "components", "badge")
-const nestedSliceEntityDir = path.join(tmpRoot, "src", "app", "_", "components", "overlays")
+const nestedSliceEntityDir = path.join(tmpRoot, "src", "routes", "_", "components", "overlays")
 
 fs.mkdirSync(validEntityDir, { recursive: true })
 fs.mkdirSync(bareGroupDir, { recursive: true })
 fs.mkdirSync(singleFileDir, { recursive: true })
-
 fs.mkdirSync(path.join(nestedSliceEntityDir, "components/form"), { recursive: true })
 
 fs.writeFileSync(path.join(validEntityDir, "index.ts"), "export { Button } from './button'\n")
@@ -53,164 +51,176 @@ afterAll(() => {
   fs.rmSync(tmpRoot, { recursive: true, force: true })
 })
 
-ruleTester.run("slice-structure", sliceStructureRule, {
+createRuleTester().run("slice-structure", sliceStructureRule, {
   valid: [
     {
-      name: "a child index identifies a family without shared internals",
-      filename: source("app/_/modules/oauth/google/index.ts"),
-      code: "export { login } from './lib/login'",
-    },
-    {
-      name: "transit entries with a shared core are detected on disk",
-      filename: source("app/_/modules/providers/google/lib/login.ts"),
-      code: "export const login = () => null",
-    },
-    {
-      name: "three levels of nested components are valid",
-      filename:
-        "/repo/src/app/_/components/overlays/components/form/components/select/hooks/use-select.ts",
-      code: "export const useSelect = () => null",
-    },
-    {
-      name: "valid slices in common/",
+      name: "Should allow valid slices in common/",
       filename: "/repo/src/common/lib/date.ts",
       code: 'export const formatDate = () => ""',
     },
     {
-      name: "common/types/ is allowed in common",
+      name: "Should allow common/types/ in common",
       filename: "/repo/src/common/types/vite-env.d.ts",
       code: "export type Brand = string",
     },
     {
-      name: "valid slice inside route _/",
-      filename: "/repo/src/app/(catalog)/_/constants/product-sort.ts",
+      name: "Should allow valid slice inside route _/",
+      filename: "/repo/src/routes/(catalog)/_/constants/product-sort.ts",
       code: 'export const ProductSort = { DEFAULT: "default" } as const',
     },
     {
-      name: "multi-file entity folder with index.ts on disk is allowed",
+      name: "Should identify a transit family without shared internals from a child index",
+      filename: source("routes/_/modules/oauth/google/index.ts"),
+      code: "export { login } from './lib/login'",
+    },
+    {
+      name: "Should detect transit entries with shared internals on disk",
+      filename: source("routes/_/modules/providers/google/lib/login.ts"),
+      code: "export const login = () => null",
+    },
+    {
+      name: "Should allow multi-file entity folder with index.ts on disk",
       filename: path.join(validEntityDir, "index.ts"),
       code: "export { Button } from './button'",
     },
     {
-      name: "entity folder with nested slice directory is allowed",
+      name: "Should allow entity folder with nested slice directory",
       filename: path.join(nestedSliceEntityDir, "index.ts"),
       code: "export { Overlays } from './overlays'",
     },
     {
-      name: "src/api/ URL segments are not treated as fractal slices",
+      name: "Should skip src/api/ URL segments",
       filename: "/repo/src/api/products/index.ts",
       code: "export const getProducts = () => null",
+    },
+    {
+      name: "Should allow three levels of nested components with hooks/ in react mode",
+      options: ["react"],
+      filename:
+        "/repo/src/routes/_/components/overlays/components/form/components/select/hooks/use-select.ts",
+      code: "export const useSelect = () => null",
     },
   ],
   invalid: [
     {
+      name: "Should reject legacy top-level src/modules/ directory",
       filename: "/repo/src/modules/cart/index.ts",
       code: "export {}",
       errors: [{ messageId: "legacyModulesDirectory" }],
     },
     {
-      filename: "/repo/src/app/shop/_/modules/cart.ts",
+      name: "Should reject single-file module without index.ts folder",
+      filename: "/repo/src/routes/shop/_/modules/cart.ts",
       code: "export {}",
       errors: [{ messageId: "missingModuleIndex" }],
     },
     {
-      name: "a module with only slices needs a root index",
-      filename: source("app/_/modules/incomplete/components/button.tsx"),
+      name: "Should require a root index for a module with only slices",
+      filename: source("routes/_/modules/incomplete/components/button.tsx"),
       code: "export const Button = () => null",
       errors: [{ messageId: "missingModuleIndex" }],
     },
     {
-      name: "a family cannot expose a sibling without an index",
-      filename: source("app/_/modules/oauth/github/lib/token.ts"),
+      name: "Should reject transit family sibling without an index",
+      filename: source("routes/_/modules/oauth/github/lib/token.ts"),
       code: "export const getToken = () => null",
       errors: [{ messageId: "invalidTransitEntry" }],
     },
     {
-      name: "regular modules cannot also declare public provider directories",
-      filename: source("app/_/modules/mixed/google/index.ts"),
+      name: "Should reject public provider directories inside a regular module",
+      filename: source("routes/_/modules/mixed/google/index.ts"),
       code: "export const login = () => null",
       errors: [{ messageId: "invalidSliceName" }],
     },
     {
-      name: "invalid nested slice inside a transit entry",
-      filename: source("app/_/modules/oauth/google/helpers/login.ts"),
+      name: "Should reject invalid nested slice inside a transit entry",
+      filename: source("routes/_/modules/oauth/google/helpers/login.ts"),
       code: "export const login = () => null",
       errors: [
         {
           messageId: "invalidSliceName",
           data: {
             slice: "helpers",
-            container: "src/app/_/modules/oauth/google",
+            container: "src/routes/_/modules/oauth/google",
             extra: ", modules",
           },
         },
       ],
     },
     {
-      name: "nested components require an index too",
-      filename: path.join(nestedSliceEntityDir, "components/form/form.tsx"),
-      code: "export const Form = () => null",
-      errors: [{ messageId: "missingEntityIndex" }],
-    },
-    {
-      name: "invalid nested slices are rejected",
-      filename: "/repo/src/app/_/modules/cart/components/form/components/select/helpers/options.ts",
-      code: "export const options = []",
-      errors: [{ messageId: "invalidSliceName" }],
-    },
-    {
-      name: "dump files inside a component lib are forbidden",
-      filename: "/repo/src/common/components/select/lib/utils.ts",
-      code: "export const options = []",
-      errors: [{ messageId: "forbiddenDumpFilename" }],
-    },
-    {
-      name: "schemas/ slice is forbidden",
-      filename: "/repo/src/app/_auth/login/_/schemas/login.ts",
-      code: "export const loginSchema = {}",
-      errors: [{ messageId: "invalidSliceName" }],
-    },
-    {
-      name: "helpers/ slice is forbidden",
-      filename: "/repo/src/app/_/modules/products/helpers/price.ts",
+      name: "Should reject invalid slice name helpers/ in module",
+      filename: "/repo/src/routes/_/modules/products/helpers/price.ts",
       code: 'export const formatPrice = () => ""',
       errors: [{ messageId: "invalidSliceName" }],
     },
     {
-      name: "common/ui/ slice is forbidden (use components/)",
+      name: "Should reject common/ui/ slice",
       filename: "/repo/src/common/ui/button.tsx",
       code: "export const Button = () => null",
       errors: [{ messageId: "invalidSliceName" }],
     },
     {
-      name: "types/ slice outside common/ is forbidden",
-      filename: "/repo/src/app/_/modules/products/types/product.ts",
+      name: "Should reject types/ slice outside common/",
+      filename: "/repo/src/routes/_/modules/products/types/product.ts",
       code: "export type Product = { id: number }",
       errors: [{ messageId: "invalidSliceName" }],
     },
     {
-      name: "utils.ts dump filename is forbidden inside lib/",
+      name: "Should reject invalid nested slice inside a nested component",
+      filename:
+        "/repo/src/routes/_/modules/cart/components/form/components/select/helpers/options.ts",
+      code: "export const options = []",
+      errors: [{ messageId: "invalidSliceName" }],
+    },
+    {
+      name: "Should reject utils.ts dump filename inside lib/",
       filename: "/repo/src/common/lib/utils.ts",
       code: "export const noop = () => {}",
       errors: [{ messageId: "forbiddenDumpFilename" }],
     },
     {
-      name: "constants.ts dump filename is forbidden inside constants/",
-      filename: "/repo/src/app/(catalog)/_/constants/constants.ts",
+      name: "Should reject constants.ts dump filename inside constants/",
+      filename: "/repo/src/routes/(catalog)/_/constants/constants.ts",
       code: "export const LIMIT = 10",
       errors: [{ messageId: "forbiddenDumpFilename" }],
     },
     {
-      name: "bare grouping folder without index.ts on disk is forbidden",
+      name: "Should reject dump file inside a nested component lib/",
+      filename: "/repo/src/common/components/select/lib/utils.ts",
+      code: "export const options = []",
+      errors: [{ messageId: "forbiddenDumpFilename" }],
+    },
+    {
+      name: "Should reject bare grouping folder without index.ts on disk",
       filename: path.join(bareGroupDir, "user-card.tsx"),
       code: "export const UserCard = () => null",
       errors: [{ messageId: "missingEntityIndex" }],
     },
     {
-      name: "single-file entity wrapped in folder with index.ts is forbidden",
+      name: "Should reject nested component directory without index.ts",
+      filename: path.join(nestedSliceEntityDir, "components/form/form.tsx"),
+      code: "export const Form = () => null",
+      errors: [{ messageId: "missingEntityIndex" }],
+    },
+    {
+      name: "Should reject single-file entity wrapped in folder with index.ts",
       filename: path.join(singleFileDir, "index.ts"),
       code: "export { Badge } from './badge'",
       errors: [{ messageId: "unnecessaryEntityFolder" }],
+    },
+    {
+      name: "Should reject hooks/ slice in SvelteKit mode",
+      filename: "/repo/src/routes/_/hooks/use-device.ts",
+      options: ["sveltekit"],
+      code: "export {}",
+      errors: [{ messageId: "invalidSliceName" }],
+    },
+    {
+      name: "Should reject utils.svelte.ts dump filename in SvelteKit mode",
+      filename: "/repo/src/routes/_/lib/utils.svelte.ts",
+      options: ["sveltekit"],
+      code: "export {}",
+      errors: [{ messageId: "forbiddenDumpFilename" }],
     },
   ],
 })

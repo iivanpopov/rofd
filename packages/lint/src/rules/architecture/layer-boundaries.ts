@@ -10,20 +10,21 @@ const ALLOWED_TARGETS: Record<RofdLayer, ReadonlySet<RofdLayer>> = {
   gen: new Set<RofdLayer>(["gen"]),
   api: new Set<RofdLayer>(["common", "gen", "api"]),
   modules: new Set<RofdLayer>(["common", "api", "modules", "assets", "gen"]),
-  app: new Set<RofdLayer>(["common", "api", "modules", "app", "assets", "gen"]),
-  test: new Set<RofdLayer>(["common", "api", "modules", "app", "assets", "gen", "test"]),
+  routes: new Set<RofdLayer>(["common", "api", "modules", "routes", "assets", "gen"]),
+  test: new Set<RofdLayer>(["common", "api", "modules", "routes", "assets", "gen", "test"]),
 }
 
 export const layerBoundariesRule = defineRule({
   meta: {
+    schema: [{ enum: ["sveltekit"] }],
     type: "problem",
     docs: {
       description:
-        "Enforce ROFD unidirectional layer import boundaries (common <- api <- modules <- app).",
+        "Enforce ROFD unidirectional layer import boundaries (common <- api <- modules <- routes).",
     },
     messages: {
       forbiddenLayerImport:
-        "Layer '{{from}}' cannot import from '{{to}}' ('{{source}}'). Allowed direction: common <- api <- modules <- app.",
+        "Layer '{{from}}' cannot import from '{{to}}' ('{{source}}'). Allowed direction: common <- api <- modules <- routes.",
       forbiddenTestImport: "Application source code cannot import from 'test/' ('{{source}}').",
     },
   },
@@ -33,11 +34,13 @@ export const layerBoundariesRule = defineRule({
       if (!importer) return
       if (importer.layer === "gen" || importer.layer === "test") return
 
-      const resolved = resolveImportPath(context.filename, source)
-      const target = resolved.parsed
-      if (!target) return
-      const targetLayer =
-        target.isSrcRootFile && importer.layer === "modules" ? "app" : target.layer
+      const target = resolveImportPath(context.filename, source).parsed
+      let targetLayer = target?.layer
+      if (target?.isSrcRootFile) targetLayer = "routes"
+      if (context.options[0] === "sveltekit") {
+        if (source.startsWith("$app/")) targetLayer = "routes"
+        if (source === "#api") targetLayer = "gen"
+      }
       if (!targetLayer) return
 
       if (targetLayer === "test") {

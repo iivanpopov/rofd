@@ -18,22 +18,18 @@ import { modelHookStructureRule } from "./rules/react/model-hook-structure"
 import { noContextProviderRule } from "./rules/react/no-context-provider"
 import { noHookDestructuringRule } from "./rules/react/no-hook-destructuring"
 import { noJsxTernaryRule } from "./rules/react/no-jsx-ternary"
-import { noReactDefaultImportRule } from "./rules/react/no-react-default-import"
 import { oneComponentPerFileRule } from "./rules/react/one-component-per-file"
+import { reactSliceContentRule } from "./rules/react/react-slice-content"
+import { refNamingRule } from "./rules/react/ref-naming"
 import { constEnumStyleRule } from "./rules/ts/const-enum-style"
 import { constantNamingRule } from "./rules/ts/constant-naming"
-import { explicitLengthCheckRule } from "./rules/ts/explicit-length-check"
-import { handlerNamingRule } from "./rules/ts/handler-naming"
 import { namingAbbreviationsRule } from "./rules/ts/naming-abbreviations"
-import { noDefaultExportRule } from "./rules/ts/no-default-export"
-import { noInlineTypeExportRule } from "./rules/ts/no-inline-type-export"
 import { noTsEnumRule } from "./rules/ts/no-ts-enum"
 import { onlyWhyCommentsRule } from "./rules/ts/only-why-comments"
-import { refNamingRule } from "./rules/ts/ref-naming"
 import { schemaNamingRule } from "./rules/ts/schema-naming"
 
-export { architectureRules, presets, reactRules, recommendedRules, tsRules } from "./presets"
-export type { RulePreset } from "./presets"
+export { rofd } from "./config"
+export type { RofdLintOptions } from "./config"
 
 export const rules = {
   "layer-boundaries": layerBoundariesRule,
@@ -49,20 +45,16 @@ export const rules = {
   "no-unknown-layer": noUnknownLayerRule,
   "filename-case": filenameCaseRule,
 
-  "no-default-export": noDefaultExportRule,
-  "no-inline-type-export": noInlineTypeExportRule,
-  "explicit-length-check": explicitLengthCheckRule,
   "no-ts-enum": noTsEnumRule,
   "constant-naming": constantNamingRule,
   "const-enum-style": constEnumStyleRule,
-  "handler-naming": handlerNamingRule,
   "naming-abbreviations": namingAbbreviationsRule,
   "schema-naming": schemaNamingRule,
   "ref-naming": refNamingRule,
   "only-why-comments": onlyWhyCommentsRule,
 
+  "react-slice-content": reactSliceContentRule,
   "no-context-provider": noContextProviderRule,
-  "no-react-default-import": noReactDefaultImportRule,
   "component-props-type": componentPropsTypeRule,
   "one-component-per-file": oneComponentPerFileRule,
   "no-jsx-ternary": noJsxTernaryRule,

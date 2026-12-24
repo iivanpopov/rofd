@@ -27,7 +27,7 @@ const getDirectReturnedObject = (fn: FunctionNode): ESTree.ObjectExpression | nu
 }
 
 const checkGroupOrder = (
-  entries: { key: string; node: ESTree.Node }[],
+  entries: Array<{ key: string; node: ESTree.Node }>,
   onOrderError: (node: ESTree.Node, key: string, prevKey: string) => void,
 ): void => {
   let lastOrder = -1
@@ -65,7 +65,7 @@ export const modelHookStructureRule = defineRule({
       const returnedObj = getDirectReturnedObject(fn)
       if (!returnedObj || returnedObj.properties.length === 0) return
 
-      const keys: { key: string; node: ESTree.Node }[] = []
+      const keys: Array<{ key: string; node: ESTree.Node }> = []
       let modelKeyCount = 0
 
       for (const prop of returnedObj.properties) {
@@ -114,10 +114,10 @@ export const modelHookStructureRule = defineRule({
 
         if (node.id.type === "ObjectPattern") {
           const init = unwrapExpression(node.init)
-          if (!init || init.type !== "CallExpression") return
+          if (init?.type !== "CallExpression") return
           if (!getHookCallName(init)) return
 
-          const entries: { key: string; node: ESTree.Node }[] = []
+          const entries: Array<{ key: string; node: ESTree.Node }> = []
           for (const prop of node.id.properties) {
             if (prop.type !== "Property") return
             const key = getStaticKeyName(prop.key)

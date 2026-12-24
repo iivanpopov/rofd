@@ -1,9 +1,13 @@
 import { expect, it } from "vite-plus/test"
 
 import { lintRule } from "../lib/rule-tester"
-import { canonicalClassNamesPlugin, canonicalClassNamesRuleName } from "./canonical-class-names"
+import {
+  canonicalClassNamesMessages,
+  canonicalClassNamesPlugin,
+  canonicalClassNamesRuleName,
+} from "./canonical-class-names"
 
-it("allows canonical ROFD class names", async () => {
+it("Should allow canonical ROFD class names", async () => {
   const result = await lintRule({
     plugin: canonicalClassNamesPlugin,
     ruleName: canonicalClassNamesRuleName,
@@ -18,10 +22,35 @@ it("allows canonical ROFD class names", async () => {
     `,
   })
 
-  expect(result.warnings).toEqual([])
+  expect(result.warnings).toStrictEqual([])
 })
 
-it("rejects drift synonyms and suggests canonical replacements", async () => {
+it("Should ignore classes listed in ignoreClasses", async () => {
+  const result = await lintRule({
+    plugin: canonicalClassNamesPlugin,
+    ruleName: canonicalClassNamesRuleName,
+    ruleConfig: [true, { ignoreClasses: ["hint"] }],
+    code: ".hint {}",
+  })
+
+  expect(result.warnings).toStrictEqual([])
+})
+
+it("Should reject non-camelCase class names in Svelte components", async () => {
+  const result = await lintRule({
+    plugin: canonicalClassNamesPlugin,
+    ruleName: canonicalClassNamesRuleName,
+    codeFilename: "src/routes/_/components/device-card.svelte",
+    code: ".device-card {} .root_item {}",
+  })
+
+  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
+    canonicalClassNamesMessages.invalidCase("device-card"),
+    canonicalClassNamesMessages.invalidCase("root_item"),
+  ])
+})
+
+it("Should reject drift synonyms and suggest canonical replacements", async () => {
   const result = await lintRule({
     plugin: canonicalClassNamesPlugin,
     ruleName: canonicalClassNamesRuleName,
@@ -35,11 +64,12 @@ it("rejects drift synonyms and suggests canonical replacements", async () => {
     `,
   })
 
-  expect(result.warnings.length).toBe(6)
-  expect(result.warnings[0].text).toContain(".root")
-  expect(result.warnings[1].text).toContain(".caption")
-  expect(result.warnings[2].text).toContain(".item")
-  expect(result.warnings[3].text).toContain(".actions")
-  expect(result.warnings[4].text).toContain(".notice")
-  expect(result.warnings[5].text).toContain(".icon")
+  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
+    canonicalClassNamesMessages.rejected("page", ".root"),
+    canonicalClassNamesMessages.rejected("hint", ".caption"),
+    canonicalClassNamesMessages.rejected("row", ".item"),
+    canonicalClassNamesMessages.rejected("buttons", ".actions"),
+    canonicalClassNamesMessages.rejected("feedback", ".notice (with data-tone)"),
+    canonicalClassNamesMessages.rejected("actionIcon", ".icon"),
+  ])
 })

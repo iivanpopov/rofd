@@ -19,8 +19,7 @@ export interface StoreApi<Value> {
 
 export const createStore = <Value>(createState: StoreCreator<Value> | Value): StoreApi<Value> => {
   let state: Value
-  let initialState: Value
-  const listeners: Set<StoreListener<Value>> = new Set()
+  const listeners = new Set<StoreListener<Value>>()
 
   const setState: StoreApi<Value>["set"] = (action: StoreSetAction<Value>) => {
     const nextState = typeof action === "function" ? action(state) : action
@@ -46,13 +45,13 @@ export const createStore = <Value>(createState: StoreCreator<Value> | Value): St
   }
 
   const getState = () => state
-  const getInitialState = () => initialState
 
-  if (typeof createState === "function") {
-    initialState = state = (createState as StoreCreator<Value>)(setState, getState)
-  } else {
-    initialState = state = createState
-  }
+  state =
+    typeof createState === "function"
+      ? (createState as StoreCreator<Value>)(setState, getState)
+      : createState
+  const initialState = state
+  const getInitialState = () => initialState
 
   const useStore = (<Selected>(selector?: (state: Value) => Selected): Selected | Value =>
     useSyncExternalStore(

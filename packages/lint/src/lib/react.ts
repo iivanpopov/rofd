@@ -128,15 +128,15 @@ export const isReactComponentFunction = (fn: FunctionNode, name?: string | null)
 export const getHookCallName = (node: ESTree.CallExpression): string | null => {
   const path = getMemberPath(node.callee)
   if (!path || path.length === 0) return null
-  const last = path[path.length - 1]
-  if (isHookName(last)) return last
+  const last = path.at(-1)
+  if (last && isHookName(last)) return last
   return null
 }
 
 export const isDirectUseHookCall = (node: ESTree.CallExpression): boolean => {
   const path = getMemberPath(node.callee)
   if (!path || path.length === 0) return false
-  const last = path[path.length - 1]
+  const last = path.at(-1)
   return last === "use" || last === "useActive"
 }
 

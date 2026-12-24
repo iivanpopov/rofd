@@ -54,7 +54,7 @@ interface ClassifiedStatement {
 const isModelDestructuringDeclarator = (decl: ESTree.VariableDeclarator): boolean => {
   if (decl.id.type !== "ObjectPattern" || decl.id.properties.length === 0) return false
   const init = unwrapExpression(decl.init)
-  if (!init || init.type !== "CallExpression") return false
+  if (init?.type !== "CallExpression") return false
   if (!getHookCallName(init)) return false
   return decl.id.properties.every((prop) => {
     if (prop.type !== "Property") return false
@@ -119,7 +119,8 @@ const dependsOnIndex = (
   const queue: number[] = [laterIndex]
 
   while (queue.length > 0) {
-    const currentIndex = queue.pop()!
+    const currentIndex = queue.pop()
+    if (currentIndex === undefined) continue
     const current = items[currentIndex]
 
     for (let i = currentIndex - 1; i >= earlierIndex; i -= 1) {
@@ -157,7 +158,7 @@ export const hookSectionOrderRule = defineRule({
   },
   createOnce(context) {
     const checkBody = (fn: FunctionNode, name: string): void => {
-      if (!fn.body || fn.body.type !== "BlockStatement") return
+      if (fn.body?.type !== "BlockStatement") return
       const isTarget = isHookName(name) || isReactComponentFunction(fn, name)
       if (!isTarget) return
 

@@ -1,7 +1,12 @@
 import type { Rule } from "stylelint"
 import stylelint from "stylelint"
 
-import { extractClassTokens, isCssModuleFile } from "../lib/selectors"
+import {
+  extractClassTokens,
+  isInsideGlobalBlock,
+  isScopedStyleFile,
+  isCssModuleFile,
+} from "../lib/selectors"
 
 const {
   createPlugin,
@@ -66,11 +71,8 @@ export const noModifierClassesMessages = ruleMessages(noModifierClassesRuleName,
     `Modifier class ".${className}" is forbidden; express states and variants with "${replacement}".`,
 })
 
-const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> = (
-  primary,
-  secondaryOptions,
-) => {
-  return (root, result) => {
+const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> =
+  (primary, secondaryOptions) => (root, result) => {
     const isValid = validateOptions(
       result,
       noModifierClassesRuleName,
@@ -86,12 +88,14 @@ const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> = (
     )
     if (!isValid) return
 
-    const onlyCssModules = secondaryOptions?.onlyCssModules ?? true
-    if (onlyCssModules && !isCssModuleFile(root.source?.input.file)) return
+    const file = root.source?.input.file
+    if (secondaryOptions?.onlyCssModules === true && !isCssModuleFile(file)) return
+    if (secondaryOptions?.onlyCssModules === undefined && !isScopedStyleFile(file)) return
 
-    const ignored = new Set(secondaryOptions?.ignoreClasses ?? [])
+    const ignored = new Set(secondaryOptions?.ignoreClasses)
 
     root.walkRules((ruleNode) => {
+      if (isInsideGlobalBlock(ruleNode)) return
       const classes = extractClassTokens(ruleNode.selector)
       for (const token of classes) {
         if (token.isInsideGlobal || ignored.has(token.name)) continue
@@ -108,7 +112,6 @@ const ruleFunction: Rule<boolean, NoModifierClassesSecondaryOptions> = (
       }
     })
   }
-}
 
 ruleFunction.ruleName = noModifierClassesRuleName
 ruleFunction.messages = noModifierClassesMessages

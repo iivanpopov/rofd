@@ -1,24 +1,21 @@
-# UI Primitives, Compound Components, and Overlay Lifecycle
+# React component contracts
 
-Reference for React UI primitives, flat vs compound composition, and animated overlay lifecycles in `rofd-react`.
+## Controls
 
-## Headless Primitives & Icons
+Wrap accessible headless primitives for interactive controls. Keep adapters shared by UI wrappers in `common/components/_/`. For CSS Modules, merge the caller's class with `cn(styles.root, className)`. Emit boolean presence attributes as `data-loading={loading ? "" : undefined}`.
 
-- Build interactive controls (dialogs, alert dialogs, drawers, popovers, selects, comboboxes, tabs, fields, toasts) as thin styled wrappers around an accessible headless library (such as `@base-ui/react`) so focus management, keyboard navigation, ARIA semantics, and portals stay battle-tested.
-- Keep private wrapper adapters (such as merging Base UI's functional `className` prop with CSS Modules) inside `common/components/_/`.
-- Import icons as components via `unplugin-icons` (`~icons/<collection>/<name>`) instead of Unicode glyphs or hand-written SVGs; keep icons decorative (`aria-hidden`) and label icon-only controls with `aria-label`.
+Import decorative icons through `unplugin-icons` using `~icons/<collection>/<name>`. Hide the icon from assistive technology and label the control when the icon is its only content.
 
-## Flat vs Compound Components
+## Composition
 
-- **Flat component:** atomic controls with fixed internal structure (`Button`, `Input`, `Badge`, `Skeleton`).
-- **Compound component:** controls or layout containers with optional or variable sub-elements (`Dialog`, `AlertDialog`, `Drawer`, `Select`, `Tabs`, `Field`, `Card`, `SectionHeader`). Compose parts at the call site (`Card.Root`, `Card.Header`, `Card.Body`, `Card.Footer`) instead of multiplying slot/flag props (`headerExtra`, `leftIcon`, `hideFooter`) or render props (`renderTitle`, `renderActions`).
-- Export compound parts as a single plain namespace object (`export const Select = { Root, Trigger, Value, Content, Item }`) without attaching subcomponents via `Object.assign`.
-- Share implicit state across parts (`Root` → `Trigger`/`Item`) through a private internal React `Context` scoped strictly to that component folder.
+Use a flat component for fixed structure such as a button. When callers choose or rearrange parts, expose a plain namespace such as `export const Select = { Root, Trigger, Value, Content, Item }`. Compose parts at the call site.
 
-## Animated Overlay Lifecycle
+Use private context for implicit state shared by compound parts. Elsewhere, try composition through `children` before introducing context for props forwarded through several levels.
 
-When an overlay animates on exit (Base UI `Dialog`, `AlertDialog`, `Drawer` with default `keepMounted={false}`):
+## Overlays
 
-- Render the overlay body unconditionally inside `Content` so exit transitions keep titles, descriptions, and forms intact until unmount.
-- On `close()`, flip `isOpen` to `false` while keeping the active target payload mounted so `data-ending-style` exit transitions run.
-- Clear/unmount the active target inside `onOpenChangeComplete` when `!isNextOpen` (guarding against clearing a newly opened overlay), and reset transient form/selection state there or via `key` per target entity.
+Keep a single-page drawer local. For app-wide overlays, render one host in the root shell. In TanStack Router this is `src/routes/__root.tsx`. Use a discriminated union for the active target and payload. Keep visibility separate from the target.
+
+The host owns focus, visibility and cleanup. Domain forms report completion through callbacks such as `onSaved`.
+
+With Base UI, render the body unconditionally inside `Content`. On close, set `isOpen` to false and keep the payload through the exit transition. Clear it in `onOpenChangeComplete` only if the overlay is still closed and the target is unchanged. Key the form by entity when switching targets should reset its draft.

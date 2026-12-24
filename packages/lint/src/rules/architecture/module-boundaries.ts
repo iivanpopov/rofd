@@ -5,6 +5,7 @@ import {
   findDeepSliceEntityTarget,
   isIndexFileName,
   inspectModule,
+  moduleImportPath,
   parseModuleReference,
   parseRofdPath,
   resolveImportPath,
@@ -12,6 +13,7 @@ import {
 
 export const moduleBoundariesRule = defineRule({
   meta: {
+    schema: [{ enum: ["sveltekit"] }],
     type: "problem",
     docs: {
       description:
@@ -21,11 +23,11 @@ export const moduleBoundariesRule = defineRule({
       missingTransitEntry:
         "Import a public entry of transit family '{{module}}' through its own index.ts.",
       deepModuleImport:
-        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import from '#app/{{module}}' instead.",
+        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import from '{{path}}' instead.",
       deepTransitImport:
-        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import from '#app/{{module}}/{{entry}}' instead.",
+        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import from '{{path}}' instead.",
       directSubmoduleImport:
-        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '#app/{{module}}'.",
+        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '{{path}}'.",
       deepSubmoduleImport:
         "Import submodule '{{submodule}}' through its public index.ts instead of deep path '{{source}}'.",
       deepSliceEntityImport:
@@ -65,7 +67,12 @@ export const moduleBoundariesRule = defineRule({
               context.report({
                 node,
                 messageId: "deepTransitImport",
-                data: { source, module, entry },
+                data: {
+                  source,
+                  module,
+                  entry,
+                  path: moduleImportPath(`${module}/${entry}`, context.options[0] === "sveltekit"),
+                },
               })
             }
             return
@@ -81,6 +88,7 @@ export const moduleBoundariesRule = defineRule({
               messageId: "directSubmoduleImport",
               data: {
                 source,
+                path: moduleImportPath(module, context.options[0] === "sveltekit"),
                 module,
               },
             })
@@ -93,6 +101,7 @@ export const moduleBoundariesRule = defineRule({
               messageId: "deepModuleImport",
               data: {
                 source,
+                path: moduleImportPath(module, context.options[0] === "sveltekit"),
                 module,
               },
             })
@@ -122,7 +131,7 @@ export const moduleBoundariesRule = defineRule({
               messageId: "deepSubmoduleImport",
               data: {
                 source,
-                submodule: targetSub[targetSub.length - 1],
+                submodule: targetSub.at(-1),
               },
             })
           }

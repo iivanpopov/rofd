@@ -1,6 +1,6 @@
 # @rofd/lint
 
-This package provides an Oxlint plugin and rule presets for ROFD (Route-Oriented Fractal Design) architecture, TypeScript, and React conventions. It has no runtime dependencies.
+This package provides an Oxlint plugin and a `rofd()` config helper for ROFD (Route-Oriented Fractal Design). It has no runtime dependencies.
 
 ## Install
 
@@ -10,44 +10,101 @@ pnpm add -D @rofd/lint
 
 ## Usage
 
-Register the plugin and spread the presets you need in `vite.config.ts`:
+Call `rofd()` in `vite.config.ts`. It registers the `@rofd/lint` JS plugin and enables only `rofd/*` rules, so it composes with `@iivanpopov/oxlint` or any base Oxlint config.
+
+### SvelteKit 3 + Svelte 5
 
 ```ts
-import { architectureRules, reactRules, tsRules } from "@rofd/lint/presets"
+import { rofd } from "@rofd/lint"
+import { sveltekit } from "@sveltejs/kit/vite"
 import { defineConfig } from "vite-plus"
 
 export default defineConfig({
-  lint: {
-    plugins: ["oxc", "typescript", "unicorn", "react", "import"],
-    jsPlugins: [{ name: "rofd", specifier: "@rofd/lint" }],
-    rules: {
-      ...architectureRules,
-      ...tsRules,
-      ...reactRules,
-    },
-  },
+  plugins: [sveltekit()],
+  lint: rofd({ sveltekit: true }),
 })
 ```
 
-## Presets
+### React + TanStack Router
 
-| Preset              | Rules Included                                                                                                                                                                                                                                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `architectureRules` | Layer direction (`common <- api <- modules <- app`), `no-unknown-layer`, `_/` internal visibility, module and multi-file slice boundaries, `no-self-import`, route isolation, `#` import aliases, fractal slices, `slice-content`, `constant-placement`, barrel bans, `kebab-case` filenames, `import/no-cycle`. |
-| `tsRules`           | `no-default-export` (except `*.config.*`), `only-why-comments`, `no-inline-type-export`, `explicit-length-check`, `no-ts-enum`, `constant-naming`, `const-enum-style`, `handler-naming`, `naming-abbreviations`, `schema-naming`, `ref-naming`, plus TypeScript, import, and arrow-function rules.               |
-| `reactRules`        | `no-context-provider`, `no-react-default-import`, `component-props-type`, `one-component-per-file`, `no-jsx-ternary`, `no-hook-destructuring`, `model-hook-structure`, `hook-section-order`, plus React 19 `use` and hooks rules.                                                                                |
-| `recommendedRules`  | Combines `architectureRules`, `tsRules`, and `reactRules`.                                                                                                                                                                                                                                                       |
+```ts
+import { rofd } from "@rofd/lint"
+import { defineConfig } from "vite-plus"
 
-`rofd/no-default-export` moved from `architectureRules` to `tsRules`. Users of `recommendedRules` keep the same export check. Override this rule for files where a framework requires a default export.
+export default defineConfig({
+  lint: rofd({ react: true, tanstackRouter: true }),
+})
+```
+
+### Monorepo or custom base config
+
+Pass `rofd()` as an extra config to `@iivanpopov/oxlint` and scope it to apps with `files`:
+
+```ts
+import { oxlint } from "@iivanpopov/oxlint"
+import { rofd } from "@rofd/lint"
+import { defineConfig } from "vite-plus"
+
+export default defineConfig({
+  lint: oxlint(
+    { svelte: true },
+    rofd({ files: ["apps/*/src/**/*.{ts,js,svelte}"], sveltekit: true }),
+  ),
+})
+```
+
+## Options
+
+| Option           | Default | Scope                                                                                                     |
+| ---------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `architecture`   | `true`  | Layer direction, route isolation, visibility, public entries, import paths, slices, constants, filenames. |
+| `ts`             | `true`  | Enum bans, constant naming, const-enum style, schema names, abbreviations, and `WHY:` comments.           |
+| `react`          | `false` | React 19 components, JSX and hook placement, model hooks, refs, context, and the `hooks/` slice.          |
+| `tanstackRouter` | `false` | TanStack file route segments and root JSX index exception.                                                |
+| `sveltekit`      | `false` | SvelteKit 3 route files, virtual imports, Kit-aware constant naming, and `.svelte-kit/**` ignore pattern. |
+| `files`          | none    | Scopes generated rules to matching files via an Oxlint override instead of top-level `rules`.             |
+| `rules`          | none    | Extra rule overrides that merge last.                                                                     |
+| `ignorePatterns` | none    | Extra ignore patterns.                                                                                    |
+| `overrides`      | none    | Extra Oxlint overrides.                                                                                   |
+
+## Route directory
+
+Use `src/routes/` and `#routes/*` for both frameworks. In TanStack Router, set `routeFileIgnorePattern: "^_$"` to exclude private directories from route discovery.
+
+### SvelteKit
+
+The `sveltekit` option targets SvelteKit 3 and Svelte 5.
+
+Keep the default Kit route directory. In `package.json`, define only the subpath imports that the app uses.
+
+```json
+{
+  "imports": {
+    "#routes/*": "./src/routes/*",
+    "#common/*": "./src/common/*",
+    "#assets/*": "./src/assets/*",
+    "#api": "./generated/index.ts"
+  }
+}
+```
+
+`src/lib/` is optional in Kit. ROFD uses `src/common/` for portable slices and `src/routes/_/` for app infrastructure. A bare `#api` points to a generated client. Use `#api/*` for the manual layer. Route modules use the same public entries and ancestor visibility as React apps. For wildcard package imports, write explicit filenames such as `#routes/_/modules/cart/index.ts`.
+
+The `sveltekit` option accepts Kit route files, groups, matchers in `src/params.ts`, optional and rest parameters, `hooks.client.ts`, `hooks.server.ts`, `.server.ts`, `.remote.ts`, and `.svelte.ts`. It allows local `./$types` imports.
+
+Place Svelte components in `components/`. Kit route options (`ssr`, `csr`, `prerender`, `trailingSlash`, `config`, `actions`) keep their names and files. Exported constants in route scripts require a `constants/` slice. Module-level constant checks skip `.svelte` files because instance declarations have component lifetime.
+
+Oxlint parses scripts only. Its visitors cannot check the file placement of a `.svelte` component that has no script. Run `svelte-check` for markup, runes, and generated types. Run a Kit build to enforce server-only imports. See the [SvelteKit skill](https://github.com/iivanpopov/rofd/blob/main/skills/rofd-sveltekit/SKILL.md).
 
 ## Constants
 
-In `src/app` (including route modules) and `src/common`, the two presets check different parts of the convention.
+In `src/routes` (including route modules) and `src/common`, two rules check constants:
 
 - `rofd/constant-naming` requires `SCREAMING_SNAKE_CASE` for static module-level constants. A private `const PAGE_SIZE = 12` can stay next to its consumer. PascalCase string enums such as `ProductSort` follow `rofd/const-enum-style`.
-- `rofd/constant-placement` requires exported static data in the owner's `constants/` slice. This includes local declarations exported later via `export { ... }`. Public module indexes may re-export constants from their source files.
 
-For example, keep app-wide values in `src/app/_/constants/site.ts` and import them from helpers in `src/app/_/lib/site.ts`.
+- `rofd/constant-placement` requires exported static data in the `constants/` slice of the owner. This includes local bindings exported through `export { ... }`. Public module indexes can re-export constants from source files.
+
+For example, put app-wide values in `src/routes/_/constants/site.ts` and import them from `src/routes/_/lib/site.ts`.
 
 ```ts
 export const APP_NAME = "Kanjou"
@@ -61,31 +118,27 @@ export const GIT_CONFIG = {
 } as const
 ```
 
-Detection uses syntax. It recognizes literals, static arrays and objects, simple constant expressions, and `Object.freeze` around static data. Function bodies, factory calls, validation schemas, component namespaces, tests and generated files are outside these checks. The rules report diagnostics without moving files or rewriting imports.
+Detection uses syntax. It matches literals, static arrays and objects, simple constant expressions, and `Object.freeze` around static data. Function bodies, factory calls, validation schemas, component namespaces, tests, and generated files stay outside these checks. The rules report diagnostics without moving files or rewriting imports.
 
 ## Files at the source root
 
-Any file directly under `src/` can import from its own project's `src/app/_/` without configuration. This covers `main.tsx`, `router.tsx`, `client.tsx`, `server.ts` and custom filenames. The exception does not extend to nested files such as `src/runtime/router.tsx`, or grant access to `src/app/docs/_/` or `src/api/_/`.
-
-## Migrating from 0.1.x
-
-Move each `src/modules/<name>/` to the nearest shared route’s `_/modules/<name>/`. For app-wide modules, replace imports such as `#modules/auth` with `#app/_/modules/auth`. Remove the old `#modules/*` alias once all imports use `#app/*`.
-
-The `no-default-export` rule now belongs to `tsRules`. Projects using only `architectureRules` can enable `rofd/no-default-export` explicitly to keep that check.
+Any file at the root of `src/` can import from `src/routes/_/` of the same project. This covers `main.tsx`, `router.tsx`, `client.tsx`, `server.ts`, and custom entry files. Nested files such as `src/runtime/router.tsx` do not get this exception. Root files cannot import `src/routes/docs/_/` or `src/api/_/`.
 
 ## Module discovery
 
-The plugin recognizes `_/modules/` at any route depth. Modules use the `#app/` alias and retain their own dependency rules. A module can import other visible modules through their public entries, plus `common`, `api`, `assets` and `gen`. It cannot import routes or app infrastructure.
+The plugin detects `_/modules/` at any route depth. Modules use the `#routes/` alias and keep their own dependency rules. A module can import visible modules through public entries, plus `common`, `api`, `assets`, and `gen`. It cannot import routes or app infrastructure.
 
-For example, `#app/shop/_/modules/cart` is visible only within `shop/`. A module named `cart` at another level has its own private implementation. The plugin reads each directory on disk without registration.
+For example, `#routes/shop/_/modules/cart` is visible only inside `shop/`. A module named `cart` at another level keeps its own private files. The plugin reads each directory on disk without registering modules.
 
-- A root index such as `src/app/_/modules/auth/index.ts` exposes one public module. Private submodules belong in `auth/modules/`.
-- Without a root index, direct children with their own index files become public entries. For example, `oauth/google/index.ts` and `oauth/apple/index.ts` expose `#app/_/modules/oauth/google` and `#app/_/modules/oauth/apple`. Importing `#app/_/modules/oauth` or a provider's internal files is forbidden.
-- Shared `_/` code is optional and private. The standard slices, `types/`, `modules/` and `_/` never count as entries. A module with no public entry triggers `rofd/slice-structure`.
+- A root index such as `src/routes/_/modules/auth/index.ts` exposes one public module. Put private submodules in `auth/modules/`.
 
-The slice checks follow nested entities at every level. Each multi-file entity exposes an index. There is no depth limit.
+- Without a root index, child directories with an `index.ts` file become public entries. For example, `oauth/google/index.ts` and `oauth/apple/index.ts` expose `#routes/_/modules/oauth/google` and `#routes/_/modules/oauth/apple`. Do not import `#routes/_/modules/oauth` or internal files of a provider.
 
-Scope generated-file ignores to the project root (for example `gen/**`). A broad `**/gen/**` pattern would also skip an application route named `gen`.
+- Shared `_/` code is optional and private. Standard slices, `types/`, `modules/`, and `_/` do not count as entries. A module with no public entry triggers `rofd/slice-structure`.
+
+Slice checks follow nested entities at every level. Each multi-file entity exposes an index. There is no depth limit.
+
+Scope generated-file ignores to the project root, such as `gen/**`. A broad `**/gen/**` pattern also skips an application route named `gen`.
 
 ## License
 

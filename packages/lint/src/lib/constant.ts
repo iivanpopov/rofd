@@ -7,23 +7,25 @@ import { parseRofdPath } from "./paths"
 
 export const CONSTANT_NAME = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/
 
-export const getConstantSource = (filename: string): ParsedRofdPath | null => {
+export const getConstantSource = (filename: string, kit = false): ParsedRofdPath | null => {
   const parsed = parseRofdPath(filename)
   if (
     !parsed ||
-    (parsed.layer !== "app" && parsed.layer !== "common" && parsed.layer !== "modules")
+    (parsed.layer !== "routes" && parsed.layer !== "common" && parsed.layer !== "modules")
   ) {
     return null
   }
   if (/\.(?:test|spec|browser|gen|d)\.[cm]?[jt]sx?$/.test(filename)) return null
+  if (kit && /\.(?:test|spec)\.svelte\.[jt]s$/.test(filename)) return null
   return parsed
 }
 
 export const getConstEnumProperties = (name: string, node: ESTree.Node | null | undefined) => {
   if (!/^[A-Z][a-zA-Z0-9]*$/.test(name) || !/[a-z]/.test(name)) return null
-  while (node?.type === "TSSatisfiesExpression") node = node.expression
-  if (node?.type !== "TSAsExpression") return null
-  const annotation = node.typeAnnotation
+  let current = node
+  while (current?.type === "TSSatisfiesExpression") current = current.expression
+  if (current?.type !== "TSAsExpression") return null
+  const annotation = current.typeAnnotation
   if (
     annotation.type !== "TSTypeReference" ||
     annotation.typeName.type !== "Identifier" ||
@@ -31,14 +33,14 @@ export const getConstEnumProperties = (name: string, node: ESTree.Node | null | 
   ) {
     return null
   }
-  const object = node.expression
+  const object = current.expression
   if (object.type !== "ObjectExpression" || object.properties.length === 0) return null
-  const stringProps: {
+  const stringProps: Array<{
     keyNode: ESTree.Node
     valueNode: ESTree.Node
     key: string
     value: string
-  }[] = []
+  }> = []
 
   for (const prop of object.properties) {
     if (prop.type !== "Property" || prop.method || prop.kind !== "init") return null
@@ -137,9 +139,14 @@ const isCompoundNamespace = (name: string, expression: ESTree.Node | null | unde
 }
 
 export const getModuleConstants = (program: ESTree.Program) => {
-  const exported = new Set<string>()
+  const exportNames = new Map<string, Set<string>>()
+  const addExport = (local: string, name: string) => {
+    const names = exportNames.get(local) ?? new Set<string>()
+    names.add(name)
+    exportNames.set(local, names)
+  }
   const aliases = new Map<string, IdentifierNode[]>()
-  const constants: { id: IdentifierNode; isEnum: boolean }[] = []
+  const constants: Array<{ id: IdentifierNode; isEnum: boolean }> = []
 
   for (const statement of program.body) {
     const isExport = statement.type === "ExportNamedDeclaration"
@@ -148,8 +155,8 @@ export const getModuleConstants = (program: ESTree.Program) => {
         if (specifier.type !== "ExportSpecifier" || specifier.exportKind === "type") continue
         const local = getStaticKeyName(specifier.local)
         if (!local) continue
-        exported.add(local)
         const alias = specifier.exported
+        addExport(local, getStaticKeyName(alias) ?? local)
         if (alias.type === "Identifier" && alias.name !== local && alias.name !== "default") {
           const names = aliases.get(local) ?? []
           names.push(alias)
@@ -164,13 +171,14 @@ export const getModuleConstants = (program: ESTree.Program) => {
       if (id.type !== "Identifier") continue
       if (isCompoundNamespace(id.name, init)) continue
       if (!isStaticData(init)) continue
-      if (isExport) exported.add(id.name)
+      if (isExport) addExport(id.name, id.name)
       constants.push({ id, isEnum: !!getConstEnumProperties(id.name, init) })
     }
   }
   return constants.map((constant) => ({
-    ...constant,
+    id: constant.id,
+    isEnum: constant.isEnum,
     aliases: aliases.get(constant.id.name) ?? [],
-    isExported: exported.has(constant.id.name),
+    exportNames: [...(exportNames.get(constant.id.name) ?? [])],
   }))
 }

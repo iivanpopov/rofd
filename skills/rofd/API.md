@@ -1,32 +1,17 @@
-# Manual API Layer (`src/api/`)
+# API contracts
 
-Reference for structuring hand-written HTTP clients, URL-mirrored endpoints, and request contracts in ROFD.
+## Manual endpoints
 
-## URL-Mirrored Layer (`src/api/`)
+Mirror backend paths in `src/api/` under `#api/*`. Use `$` for parameters even when the UI router uses different syntax. For example, `products/$id.ts` and `products/search.ts` own different endpoints.
 
-Structure manual APIs as a dedicated `src/api/` layer (`#api/<path>`) whose file tree mirrors backend URL paths, with no root `index.ts`:
+Start with a flat file. When children or companion files appear, promote it to `<segment>/index.ts`. Each entry exposes only its own operations and DTOs. Keep shared resource DTOs at the resource root and leave out the API root index.
 
-- **Dynamic segments:** prefix path parameters with `$` (`products/$id.ts`, `products/category/$slug.ts`) to distinguish parameters from static segments (`products/search.ts`).
-- **Adaptive leaves:** store endpoints without child routes or companion files as flat files (`auth/login.ts`, `products/$id.ts`). Promote a segment to `<segment>/index.ts` once child routes or companion files appear, keeping consumer import paths unchanged.
-- **Endpoint isolation:** each endpoint file exports exclusively the operations and DTOs of its own URL path (`products/index.ts` serves `/products` without re-exporting `search` or `$id`).
+Name operations after the HTTP verb and resource, such as `getProductById`. Accept one object with the relevant `path`, `query`, `body` and transport `options`.
 
-## Transport & IoC (`_/client.ts` + `client.ts`)
+Keep the transport in `src/api/_/client.ts`. Expose configuration and normalized errors through `src/api/client.ts` as needed. Inject authentication, fetch and error handling where the application creates the client. Scope user-specific configuration to its request on the server.
 
-- Keep the configured HTTP client (`ofetch.create` with `timeout`, and `retry: 0` when a query cache manages retries) private inside `src/api/_/client.ts`.
-- Expose only initialization (`initApi({ getAccessToken, onUnauthorized })`) and normalized error helpers (`isApiError`, `getApiErrorStatus`, `getApiErrorMessage`) from `src/api/client.ts`.
-- Wire `initApi` once from the app entrypoint (`src/main.*` or another framework entry directly under `src/`) so `src/api/` stays independent of `app/` and routing.
+## Manual and generated clients
 
-## Request, Query & DTO Contracts
+Use the DTO directly when its shape and meaning fit the consumer. When they differ, keep the wire contract with the client and put a pure mapper and domain type in the owner's `lib/<topic>.ts`. For example, an order mapper can parse `placed_at` into a Date and validate the status. Map edits back to the request DTO before submission.
 
-- Name operations `<httpVerb><Resource>` in `camelCase` (`getProducts`, `getProductById`, `patchProductById`, `postAuthLogin`); drop the `get` prefix on query keys and options (`productByIdQueryKey`, `productByIdQueryOptions`).
-- Use a single uniform options object (`{ path, query, body, options }`) for every operation and matching `*QueryOptions`, where `options?: RequestFetchOptions` carries fetch settings including `signal`, `headers`, `cache`, and `timeout`.
-- Accept optional `Pick<Get*Options, 'path' | 'query'>` in `*QueryKey` so callers can pass `{ path, query }` for an exact key or omit arguments for prefix invalidation.
-- Co-locate endpoint-specific request/response types in the endpoint file; export shared resource DTOs from the resource root (`products/index.ts`).
-
-## DTOs and domain models
-
-Use the endpoint DTO directly for CRUD when its shape and meaning match the UI. Avoid a duplicate `Product` type that only copies the response.
-
-When the backend and the product use different representations, keep the wire contract with the client. Define a pure mapper and domain type in the owning `lib/<topic>.ts` (for example, `app/shop/_/modules/orders/lib/order.ts`). An order mapper might parse `placed_at` into a `Date` and validate the status. Map edits back to the request DTO before calling the mutation.
-
-Apply the mapper at the consumption boundary, for example with `useQuery({ ...orderQueryOptions(params), select: toOrder })`. With `select`, the query cache still stores the DTO. Write DTOs in cache updates. The same boundary applies to generated clients in `gen/api/`.
+Apply display projections at the consumer. Write cache updates in the same representation as the original read. Check whether failures reject or resolve as results before choosing the recovery path.

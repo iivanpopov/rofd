@@ -15,29 +15,27 @@ export const noGlobalSelectorMessages = ruleMessages(noGlobalSelectorRuleName, {
     'Avoid ":global" selectors in CSS Modules; keep styles locally scoped (disable explicitly only for forced third-party integration).',
 })
 
-const ruleFunction: Rule = (primary) => {
-  return (root, result) => {
-    const isValid = validateOptions(result, noGlobalSelectorRuleName, {
-      actual: primary,
-      possible: [true],
-    })
-    if (!isValid) return
+const ruleFunction: Rule = (primary) => (root, result) => {
+  const isValid = validateOptions(result, noGlobalSelectorRuleName, {
+    actual: primary,
+    possible: [true],
+  })
+  if (!isValid) return
 
-    if (!isCssModuleFile(root.source?.input.file)) return
+  if (!isCssModuleFile(root.source?.input.file)) return
 
-    root.walkRules((ruleNode) => {
-      const globals = extractGlobalPseudos(ruleNode.selector)
-      for (const token of globals) {
-        report({
-          result,
-          ruleName: noGlobalSelectorRuleName,
-          message: noGlobalSelectorMessages.rejected(),
-          node: ruleNode,
-          word: token.value,
-        })
-      }
-    })
-  }
+  root.walkRules((ruleNode) => {
+    const globals = extractGlobalPseudos(ruleNode.selector)
+    for (const token of globals) {
+      report({
+        result,
+        ruleName: noGlobalSelectorRuleName,
+        message: noGlobalSelectorMessages.rejected(),
+        node: ruleNode,
+        word: token.value,
+      })
+    }
+  })
 }
 
 ruleFunction.ruleName = noGlobalSelectorRuleName

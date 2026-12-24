@@ -1,28 +1,35 @@
 import { createRuleTester } from "../../lib/rule-tester"
 import { noContextProviderRule } from "./no-context-provider"
 
-const ruleTester = createRuleTester()
-
-ruleTester.run("no-context-provider", noContextProviderRule, {
+createRuleTester().run("no-context-provider", noContextProviderRule, {
   valid: [
-    `
-      const ProductCardContext = createContext(null)
-      const Root = ({ children }: { children: unknown }) => (
-        <ProductCardContext value={null}>{children}</ProductCardContext>
-      )
-    `,
-    `
-      const Toaster = ({ children }: { children: unknown }) => (
-        <ToastPrimitive.Provider>{children}</ToastPrimitive.Provider>
-      )
-    `,
-    `
-      const App = () => <QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>
-    `,
+    {
+      name: "Should allow direct React 19 Context component usage",
+      code: `
+        const ProductCardContext = createContext(null)
+        const Root = ({ children }: { children: unknown }) => (
+          <ProductCardContext value={null}>{children}</ProductCardContext>
+        )
+      `,
+    },
+    {
+      name: "Should allow third-party *Primitive.Provider components",
+      code: `
+        const Toaster = ({ children }: { children: unknown }) => (
+          <ToastPrimitive.Provider>{children}</ToastPrimitive.Provider>
+        )
+      `,
+    },
+    {
+      name: "Should allow non-context *Provider components",
+      code: `
+        const App = () => <QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>
+      `,
+    },
   ],
   invalid: [
     {
-      name: "local createContext variable with .Provider",
+      name: "Should reject and autofix local createContext variable with .Provider",
       code: `
         const AuthCtx = createContext(null)
         const Root = ({ children }: { children: unknown }) => (
@@ -38,7 +45,7 @@ ruleTester.run("no-context-provider", noContextProviderRule, {
       errors: [{ messageId: "noContextProvider" }],
     },
     {
-      name: "imported *Context with .Provider",
+      name: "Should reject and autofix imported *Context with .Provider",
       code: `
         const Root = ({ children }: { children: unknown }) => (
           <ProductCardContext.Provider value={product}>{children}</ProductCardContext.Provider>

@@ -27,7 +27,8 @@ export const apiClient = ofetch.create({
   },
   onResponseError: ({ request, response }) => {
     const url = typeof request === "string" ? request : request.url
-    if (response.status === 401 && !url.includes("/auth/login") && !url.includes("/auth/me"))
+    if (response.status === 401 && !url.includes("/auth/login") && !url.includes("/auth/me")) {
       apiConfig.onUnauthorized?.()
+    }
   },
 })

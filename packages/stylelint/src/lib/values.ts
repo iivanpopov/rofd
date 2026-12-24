@@ -216,7 +216,7 @@ export const stripVarCalls = (value: string): string => {
   return result
 }
 
-const stripUrlCalls = (value: string): string => value.replace(/\burl\([^)]*\)/gi, " ")
+const stripUrlCalls = (value: string): string => value.replaceAll(/\burl\([^)]*\)/gi, " ")
 
 export const findRawColors = (value: string): string[] => {
   const cleaned = stripUrlCalls(stripVarCalls(value))

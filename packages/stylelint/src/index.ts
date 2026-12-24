@@ -8,23 +8,19 @@ const requireFromPackage = createRequire(import.meta.url)
 
 export { plugins, rules } from "./plugins"
 
+const toArray = <T>(value: T | T[] | undefined): T[] => {
+  if (!value) return []
+  return Array.isArray(value) ? value : [value]
+}
+
 export const defineConfig = (overrides: Config = {}): Config => {
   const defaultExtends = [
     requireFromPackage.resolve("stylelint-config-standard"),
     requireFromPackage.resolve("stylelint-config-recess-order"),
   ]
 
-  const userExtends = Array.isArray(overrides.extends)
-    ? overrides.extends
-    : overrides.extends
-      ? [overrides.extends]
-      : []
-
-  const userPlugins = Array.isArray(overrides.plugins)
-    ? overrides.plugins
-    : overrides.plugins
-      ? [overrides.plugins]
-      : []
+  const userExtends = toArray(overrides.extends)
+  const userPlugins = toArray(overrides.plugins)
 
   const userOverrides = overrides.overrides ?? []
 
@@ -52,6 +48,14 @@ export const defineConfig = (overrides: Config = {}): Config => {
               ignorePseudoClasses: ["global", "local"],
             },
           ],
+        },
+      },
+      {
+        files: ["**/*.svelte"],
+        customSyntax: requireFromPackage.resolve("postcss-html"),
+        rules: {
+          "selector-pseudo-class-no-unknown": [true, { ignorePseudoClasses: ["global"] }],
+          "selector-class-pattern": null,
         },
       },
       ...userOverrides,

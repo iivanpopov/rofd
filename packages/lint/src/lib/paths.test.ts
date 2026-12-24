@@ -3,11 +3,11 @@ import { expect, it } from "vite-plus/test"
 import {
   countParentHops,
   findDeepSliceEntityTarget,
-  getAppRouteOwner,
   getInternalOwners,
   getNearestSliceContainer,
-  isAppRouteFile,
+  getRouteOwner,
   isPathInsidePrefix,
+  isRouteFile,
   normalizePath,
   parseModuleReference,
   parseRofdPath,
@@ -15,18 +15,18 @@ import {
   stripFileExtensions,
 } from "./paths"
 
-it("normalizePath converts Windows backslashes and collapses dots", () => {
-  expect(normalizePath("C:\\repo\\src\\app\\_\\lib\\..\\query.ts")).toBe(
-    "C:/repo/src/app/_/query.ts",
+it("Should convert Windows backslashes and collapse relative dot segments", () => {
+  expect(normalizePath("C:\\repo\\src\\routes\\_\\lib\\..\\query.ts")).toBe(
+    "C:/repo/src/routes/_/query.ts",
   )
 })
 
-it("parseRofdPath identifies layers, gen, test, and files directly under src", () => {
-  const appFile = parseRofdPath("/repo/examples/react/src/app/(catalog)/index.tsx")
-  expect(appFile).toEqual({
+it("Should identify layers, gen, test, and files directly under src", () => {
+  const routeFile = parseRofdPath("/repo/examples/react/src/routes/(catalog)/index.tsx")
+  expect(routeFile).toStrictEqual({
     projectRoot: "/repo/examples/react",
-    relativePath: "src/app/(catalog)/index.tsx",
-    layer: "app",
+    relativePath: "src/routes/(catalog)/index.tsx",
+    layer: "routes",
     layerSubpath: "(catalog)/index.tsx",
     segments: ["(catalog)", "index.tsx"],
     isSrcRootFile: false,
@@ -34,13 +34,10 @@ it("parseRofdPath identifies layers, gen, test, and files directly under src", (
 
   const apiFile = parseRofdPath("/repo/src/api/products/$id.ts")
   expect(apiFile?.layer).toBe("api")
-  expect(apiFile?.segments).toEqual(["products", "$id.ts"])
+  expect(apiFile?.segments).toStrictEqual(["products", "$id.ts"])
 
-  const genFile = parseRofdPath("/repo/gen/route-tree.gen.ts")
-  expect(genFile?.layer).toBe("gen")
-
-  const testFile = parseRofdPath("/repo/test/browser/login.browser.ts")
-  expect(testFile?.layer).toBe("test")
+  expect(parseRofdPath("/repo/gen/route-tree.gen.ts")?.layer).toBe("gen")
+  expect(parseRofdPath("/repo/test/browser/login.browser.ts")?.layer).toBe("test")
 
   expect(parseRofdPath("/repo/src/bootstrap.ts")?.isSrcRootFile).toBe(true)
   expect(parseRofdPath("/repo/src/runtime/router.tsx")?.isSrcRootFile).toBe(false)
@@ -51,17 +48,31 @@ it("parseRofdPath identifies layers, gen, test, and files directly under src", (
   expect(mainFile?.isSrcRootFile).toBe(true)
 })
 
-it.each(["C:/repo/src/server.ts", "src/server.ts"])(
-  "preserves the project root of %s for relative app imports",
-  (filename) => {
-    const target = resolveImportPath(filename, "./app/_/lib/query")
-    expect(target.parsed?.projectRoot).toBe(parseRofdPath(filename)?.projectRoot)
-    expect(target.parsed?.relativePath).toBe("src/app/_/lib/query")
-  },
-)
+it("Should keep routes named after reserved directories inside the routes layer", () => {
+  ;["test", "gen", "src", "src/routes"].forEach((route) => {
+    const importer = `/work/test/site/src/routes/${route}/index.tsx`
+    expect(parseRofdPath(importer)).toStrictEqual({
+      projectRoot: "/work/test/site",
+      relativePath: `src/routes/${route}/index.tsx`,
+      layer: "routes",
+      layerSubpath: `${route}/index.tsx`,
+      segments: [...route.split("/"), "index.tsx"],
+      isSrcRootFile: false,
+    })
+    expect(resolveImportPath(importer, "#routes/test/_/lib/query").parsed?.layer).toBe("routes")
+  })
+})
 
-it("resolveImportPath resolves # aliases, relative paths, and external packages", () => {
-  const importer = "/repo/src/app/(catalog)/_/components/catalog-grid/catalog-grid.tsx"
+it("Should preserve the project root for relative app imports from src root files", () => {
+  ;["C:/repo/src/server.ts", "src/server.ts"].forEach((filename) => {
+    const target = resolveImportPath(filename, "./routes/_/lib/query")
+    expect(target.parsed?.projectRoot).toBe(parseRofdPath(filename)?.projectRoot)
+    expect(target.parsed?.relativePath).toBe("src/routes/_/lib/query")
+  })
+})
+
+it("Should resolve # aliases, relative paths, and external packages", () => {
+  const importer = "/repo/src/routes/(catalog)/_/components/catalog-grid/catalog-grid.tsx"
 
   const aliasImport = resolveImportPath(importer, "#common/components/button")
   expect(aliasImport.kind).toBe("alias")
@@ -71,31 +82,34 @@ it("resolveImportPath resolves # aliases, relative paths, and external packages"
   const relativeImport = resolveImportPath(importer, "../../constants/product-sort")
   expect(relativeImport.kind).toBe("relative")
   expect(relativeImport.parentHops).toBe(2)
-  expect(relativeImport.parsed?.relativePath).toBe("src/app/(catalog)/_/constants/product-sort")
+  expect(relativeImport.parsed?.relativePath).toBe("src/routes/(catalog)/_/constants/product-sort")
 
   const externalImport = resolveImportPath(importer, "@tanstack/react-router")
   expect(externalImport.kind).toBe("external")
   expect(externalImport.parsed).toBeNull()
 })
 
-it("getInternalOwners extracts every _ owner prefix along a path", () => {
-  const single = parseRofdPath("/repo/src/app/_authorized/profile/_/hooks/use-profile.ts")!
-  expect(getInternalOwners(single)).toEqual(["src/app/_authorized/profile"])
+it("Should extract every _ owner prefix and check owner prefix membership", () => {
+  const single = parseRofdPath("/repo/src/routes/_authorized/profile/_/hooks/use-profile.ts")!
+  expect(getInternalOwners(single)).toStrictEqual(["src/routes/_authorized/profile"])
 
-  const nested = parseRofdPath("/repo/src/app/_/components/_/floating.ts")!
-  expect(getInternalOwners(nested)).toEqual(["src/app", "src/app/_/components"])
+  const nested = parseRofdPath("/repo/src/routes/_/components/_/floating.ts")!
+  expect(getInternalOwners(nested)).toStrictEqual(["src/routes", "src/routes/_/components"])
 
   expect(
-    isPathInsidePrefix("src/app/_authorized/profile/index.tsx", "src/app/_authorized/profile"),
+    isPathInsidePrefix(
+      "src/routes/_authorized/profile/index.tsx",
+      "src/routes/_authorized/profile",
+    ),
   ).toBe(true)
-  expect(isPathInsidePrefix("src/app/_auth/login/index.tsx", "src/app/_authorized/profile")).toBe(
-    false,
-  )
+  expect(
+    isPathInsidePrefix("src/routes/_auth/login/index.tsx", "src/routes/_authorized/profile"),
+  ).toBe(false)
 })
 
-it("parseModuleReference handles root modules, nested submodules, and deep imports", () => {
-  const rootEntry = parseModuleReference(parseRofdPath("/repo/src/app/_/modules/products")!)
-  expect(rootEntry).toEqual({
+it("Should parse root modules, nested submodules, and deep module imports", () => {
+  const rootEntry = parseModuleReference(parseRofdPath("/repo/src/routes/_/modules/products")!)
+  expect(rootEntry).toStrictEqual({
     modulePath: "_/modules/products",
     submodulePath: [],
     innerSegments: [],
@@ -103,9 +117,9 @@ it("parseModuleReference handles root modules, nested submodules, and deep impor
   })
 
   const deepImport = parseModuleReference(
-    parseRofdPath("/repo/src/app/_/modules/products/components/product-card")!,
+    parseRofdPath("/repo/src/routes/_/modules/products/components/product-card")!,
   )
-  expect(deepImport).toEqual({
+  expect(deepImport).toStrictEqual({
     modulePath: "_/modules/products",
     submodulePath: [],
     innerSegments: ["components", "product-card"],
@@ -113,9 +127,9 @@ it("parseModuleReference handles root modules, nested submodules, and deep impor
   })
 
   const submodule = parseModuleReference(
-    parseRofdPath("/repo/src/app/_/modules/cart/modules/receipt/index.ts")!,
+    parseRofdPath("/repo/src/routes/_/modules/cart/modules/receipt/index.ts")!,
   )
-  expect(submodule).toEqual({
+  expect(submodule).toStrictEqual({
     modulePath: "_/modules/cart",
     submodulePath: ["receipt"],
     innerSegments: ["index.ts"],
@@ -123,41 +137,69 @@ it("parseModuleReference handles root modules, nested submodules, and deep impor
   })
 })
 
-it("stripFileExtensions removes compound and simple extensions cleanly", () => {
-  expect(stripFileExtensions("button.module.css")).toBe("button")
-  expect(stripFileExtensions("use-auth.test.ts")).toBe("use-auth")
-  expect(stripFileExtensions("route-tree.gen.ts")).toBe("route-tree")
-  expect(stripFileExtensions("vite-env.d.ts")).toBe("vite-env")
-  expect(stripFileExtensions("index.tsx")).toBe("index")
-  expect(stripFileExtensions("$productId")).toBe("$productId")
+it("Should keep modules routes distinct from the modules slice", () => {
+  expect(parseRofdPath("/repo/src/routes/modules/index.tsx")?.layer).toBe("routes")
+  const local = parseRofdPath("/repo/src/routes/(shop)/checkout/_/modules/cart/lib/items.ts")!
+  expect(parseModuleReference(local)?.modulePath).toBe("(shop)/checkout/_/modules/cart")
+  expect(getInternalOwners(local)).toStrictEqual(["src/routes/(shop)/checkout"])
+  expect(getNearestSliceContainer(local)?.containerPath).toBe(
+    "src/routes/(shop)/checkout/_/modules/cart",
+  )
 })
 
-it("app route helpers distinguish route files from internal files and find slice containers", () => {
-  const routeFile = parseRofdPath("/repo/src/app/_authorized/profile/index.tsx")!
-  const internalFile = parseRofdPath("/repo/src/app/_authorized/profile/_/hooks/use-profile.ts")!
+it("Should remove compound and simple file extensions", () => {
+  const cases: Array<[string, string]> = [
+    ["button.module.css", "button"],
+    ["use-auth.test.ts", "use-auth"],
+    ["route-tree.gen.ts", "route-tree"],
+    ["vite-env.d.ts", "vite-env"],
+    ["index.tsx", "index"],
+    ["$productId", "$productId"],
+  ]
 
-  expect(isAppRouteFile(routeFile)).toBe(true)
-  expect(isAppRouteFile(internalFile)).toBe(false)
-  expect(getAppRouteOwner(routeFile)).toBe("_authorized/profile")
-  expect(getAppRouteOwner(internalFile)).toBe("_authorized/profile")
+  cases.forEach(([input, expected]) => {
+    expect(stripFileExtensions(input)).toBe(expected)
+  })
+})
+
+it("Should distinguish route files from internal files and locate slice containers", () => {
+  const routeFile = parseRofdPath("/repo/src/routes/_authorized/profile/index.tsx")!
+  const internalFile = parseRofdPath("/repo/src/routes/_authorized/profile/_/hooks/use-profile.ts")!
+
+  expect(isRouteFile(routeFile)).toBe(true)
+  expect(isRouteFile(internalFile)).toBe(false)
+  expect(getRouteOwner(routeFile)).toBe("_authorized/profile")
+  expect(getRouteOwner(internalFile)).toBe("_authorized/profile")
   expect(countParentHops("../../_/client")).toBe(2)
 
-  expect(getNearestSliceContainer(internalFile)).toEqual({
-    containerPath: "src/app/_authorized/profile/_",
+  expect(getNearestSliceContainer(internalFile)).toStrictEqual({
+    containerPath: "src/routes/_authorized/profile/_",
     containerKind: "internal",
     sliceSegment: "hooks",
     restSegments: ["use-profile.ts"],
   })
 })
 
-it("findDeepSliceEntityTarget detects deep imports into multi-file slice entities including nested ones", () => {
-  const page = parseRofdPath("/repo/src/app/(catalog)/index.tsx")!
+it("Should locate the innermost slice in a nested component", () => {
+  const parsed = parseRofdPath(
+    "/repo/src/routes/_/modules/cart/components/form/components/select/hooks/use-select.ts",
+  )!
+  expect(getNearestSliceContainer(parsed)).toStrictEqual({
+    containerPath: "src/routes/_/modules/cart/components/form/components/select",
+    containerKind: "entity",
+    sliceSegment: "hooks",
+    restSegments: ["use-select.ts"],
+  })
+})
+
+it("Should detect deep imports into multi-file slice entities including nested ones", () => {
+  const page = parseRofdPath("/repo/src/routes/(catalog)/index.tsx")!
   const deepButton = parseRofdPath("/repo/src/common/components/button/button")!
   const publicButton = parseRofdPath("/repo/src/common/components/button")!
   const insideButton = parseRofdPath("/repo/src/common/components/button/button.tsx")!
   const buttonStyle = parseRofdPath("/repo/src/common/components/button/button.module.css")!
 
-  expect(findDeepSliceEntityTarget(deepButton, page)).toEqual({
+  expect(findDeepSliceEntityTarget(deepButton, page)).toStrictEqual({
     entityPrefix: "src/common/components/button",
     entityName: "button",
     slice: "components",
@@ -165,49 +207,18 @@ it("findDeepSliceEntityTarget detects deep imports into multi-file slice entitie
   expect(findDeepSliceEntityTarget(publicButton, page)).toBeNull()
   expect(findDeepSliceEntityTarget(buttonStyle, insideButton)).toBeNull()
 
-  const overlays = parseRofdPath("/repo/src/app/_/components/overlays/overlays.tsx")!
+  const overlays = parseRofdPath("/repo/src/routes/_/components/overlays/overlays.tsx")!
   const nestedModalPublic = parseRofdPath(
-    "/repo/src/app/_/components/overlays/components/product-form-modal",
+    "/repo/src/routes/_/components/overlays/components/product-form-modal",
   )!
   const nestedModalDeep = parseRofdPath(
-    "/repo/src/app/_/components/overlays/components/product-form-modal/product-form-modal",
+    "/repo/src/routes/_/components/overlays/components/product-form-modal/product-form-modal",
   )!
 
   expect(findDeepSliceEntityTarget(nestedModalPublic, overlays)).toBeNull()
-  expect(findDeepSliceEntityTarget(nestedModalDeep, overlays)).toEqual({
-    entityPrefix: "src/app/_/components/overlays/components/product-form-modal",
+  expect(findDeepSliceEntityTarget(nestedModalDeep, overlays)).toStrictEqual({
+    entityPrefix: "src/routes/_/components/overlays/components/product-form-modal",
     entityName: "product-form-modal",
     slice: "components",
   })
-})
-
-it.each(["test", "gen", "src", "src/app"])("keeps the route %s inside the app layer", (route) => {
-  const importer = `/work/test/site/src/app/${route}/index.tsx`
-  expect(parseRofdPath(importer)).toMatchObject({
-    layer: "app",
-    projectRoot: "/work/test/site",
-    layerSubpath: `${route}/index.tsx`,
-  })
-  expect(resolveImportPath(importer, "#app/test/_/lib/query").parsed?.layer).toBe("app")
-})
-
-it("locates the innermost slice in a nested component", () => {
-  const parsed = parseRofdPath(
-    "/repo/src/app/_/modules/cart/components/form/components/select/hooks/use-select.ts",
-  )!
-  expect(getNearestSliceContainer(parsed)).toMatchObject({
-    containerPath: "src/app/_/modules/cart/components/form/components/select",
-    sliceSegment: "hooks",
-    restSegments: ["use-select.ts"],
-  })
-})
-
-it("keeps modules routes distinct from the modules slice", () => {
-  expect(parseRofdPath("/repo/src/app/modules/index.tsx")?.layer).toBe("app")
-  const local = parseRofdPath("/repo/src/app/(shop)/checkout/_/modules/cart/lib/items.ts")!
-  expect(parseModuleReference(local)?.modulePath).toBe("(shop)/checkout/_/modules/cart")
-  expect(getInternalOwners(local)).toEqual(["src/app/(shop)/checkout"])
-  expect(getNearestSliceContainer(local)?.containerPath).toBe(
-    "src/app/(shop)/checkout/_/modules/cart",
-  )
 })

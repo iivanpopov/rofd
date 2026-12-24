@@ -5,7 +5,7 @@ export type FunctionNode = ESTree.Function | ESTree.ArrowFunctionExpression
 export type IdentifierNode = Extract<ESTree.Node, { type: "Identifier" }>
 
 export interface WalkAstVisitor {
-  enter?: (node: ESTree.Node, parent: ESTree.Node | null) => boolean | void
+  enter?: (node: ESTree.Node, parent: ESTree.Node | null) => boolean | undefined
   leave?: (node: ESTree.Node, parent: ESTree.Node | null) => void
 }
 
@@ -276,9 +276,9 @@ export const collectBoundIdentifiers = (pattern: ESTree.Node | null | undefined)
             visit(prop.value)
           }
         }
-        return
+        break
       default:
-        return
+        break
     }
   }
 

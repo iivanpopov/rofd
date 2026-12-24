@@ -5,10 +5,10 @@ import { createRoot } from "react-dom/client"
 
 import { authMeQueryKey } from "#api/auth/me"
 import { initApi } from "#api/client"
-import { createQueryClient } from "#app/_/lib/query"
-import { clearAuthToken, getAuthToken } from "#app/_/modules/auth"
 import { toast, Toaster } from "#common/components/toast"
 import { routeTree } from "#gen/route-tree.gen"
+import { createQueryClient } from "#routes/_/lib/query"
+import { clearAuthToken, getAuthToken } from "#routes/_/modules/auth"
 
 import "./assets/styles/tokens.css"
 import "./assets/styles/reset.css"
@@ -39,7 +39,10 @@ initApi({
   },
 })
 
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.querySelector("#root")
+if (!rootElement) throw new Error("Root element #root not found")
+
+createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Toaster>

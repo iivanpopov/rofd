@@ -1,13 +1,14 @@
 {
   "name": "@rofd/lint",
-  "version": "0.3.1",
-  "description": "Oxlint plugin for ROFD (Route-Oriented Fractal Design) architecture, TypeScript, and React conventions",
+  "version": "0.4.0",
+  "description": "Oxlint plugin for ROFD (Route-Oriented Fractal Design) architecture, TypeScript, React and SvelteKit conventions",
   "keywords": [
     "architecture",
     "oxlint",
     "oxlint-plugin",
     "react",
     "rofd",
+    "sveltekit",
     "typescript",
     "vite-plus"
   ],
@@ -27,10 +28,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./presets": {
-      "types": "./dist/presets.d.ts",
-      "import": "./dist/presets.js"
     }
   },
   "publishConfig": {

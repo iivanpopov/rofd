@@ -20,7 +20,7 @@ export const noHookDestructuringRule = defineRule({
       VariableDeclarator(node) {
         if (node.id.type !== "ObjectPattern") return
         const init = unwrapExpression(node.init)
-        if (!init || init.type !== "CallExpression") return
+        if (init?.type !== "CallExpression") return
 
         const hookName = getHookCallName(init)
         if (!hookName) return

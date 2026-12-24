@@ -8,13 +8,13 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './../src/app/__root'
-import { Route as AuthRouteRouteImport } from './../src/app/_auth/route'
-import { Route as AuthorizedRouteRouteImport } from './../src/app/_authorized/route'
-import { Route as catalogIndexRouteImport } from './../src/app/(catalog)/index'
-import { Route as AuthLoginIndexRouteImport } from './../src/app/_auth/login/index'
-import { Route as AuthorizedProfileIndexRouteImport } from './../src/app/_authorized/profile/index'
-import { Route as ProductsProductIdIndexRouteImport } from './../src/app/products/$productId/index'
+import { Route as rootRouteImport } from './../src/routes/__root'
+import { Route as AuthRouteRouteImport } from './../src/routes/_auth/route'
+import { Route as AuthorizedRouteRouteImport } from './../src/routes/_authorized/route'
+import { Route as catalogIndexRouteImport } from './../src/routes/(catalog)/index'
+import { Route as AuthLoginIndexRouteImport } from './../src/routes/_auth/login/index'
+import { Route as AuthorizedProfileIndexRouteImport } from './../src/routes/_authorized/profile/index'
+import { Route as ProductsProductIdIndexRouteImport } from './../src/routes/products/$productId/index'
 
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/_auth',

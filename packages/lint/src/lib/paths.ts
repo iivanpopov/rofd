@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-export type RofdLayer = "common" | "api" | "modules" | "app" | "assets" | "gen" | "test"
+export type RofdLayer = "common" | "api" | "modules" | "routes" | "assets" | "gen" | "test"
 
 export interface ParsedRofdPath {
   projectRoot: string
@@ -27,18 +27,18 @@ export interface ModuleReferenceInfo {
   isIndexEntry: boolean
 }
 
-const SRC_LAYERS = new Set<RofdLayer>(["common", "api", "app", "assets"])
+const SRC_LAYERS = new Set(["routes", "common", "api", "assets"])
 
 const ALIAS_LAYER_MAP: Record<string, { layer: RofdLayer; basePrefix: string }> = {
+  "#routes/": { layer: "routes", basePrefix: "src/routes/" },
   "#common/": { layer: "common", basePrefix: "src/common/" },
   "#api/": { layer: "api", basePrefix: "src/api/" },
-  "#app/": { layer: "app", basePrefix: "src/app/" },
   "#assets/": { layer: "assets", basePrefix: "src/assets/" },
   "#gen/": { layer: "gen", basePrefix: "gen/" },
 }
 
 export const normalizePath = (filePath: string): string => {
-  const posix = filePath.replace(/\\/g, "/")
+  const posix = filePath.replaceAll("\\", "/")
   return path.posix.normalize(posix)
 }
 
@@ -49,13 +49,12 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   // WHY: route names and resource paths may themselves contain src, gen or test.
   const layerRoot = parts.findIndex(
     (part, index) =>
-      part === "src" &&
-      (SRC_LAYERS.has(parts[index + 1] as RofdLayer) || parts[index + 1] === "modules"),
+      part === "src" && (SRC_LAYERS.has(parts[index + 1]) || parts[index + 1] === "modules"),
   )
   const rootIndex =
-    layerRoot >= 0
-      ? layerRoot
-      : parts.findLastIndex((part) => part === "src" || part === "gen" || part === "test")
+    layerRoot === -1
+      ? parts.findLastIndex((part) => part === "src" || part === "gen" || part === "test")
+      : layerRoot
   if (rootIndex < 0) return null
   const rootKind = parts[rootIndex]
 
@@ -78,11 +77,11 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   const firstInsideSrc = relativeParts[1]
   if (!firstInsideSrc) return null
 
-  if (SRC_LAYERS.has(firstInsideSrc as RofdLayer)) {
-    // WHY: A route's modules use the app alias and retain their own dependency rules.
+  if (SRC_LAYERS.has(firstInsideSrc)) {
+    // WHY: A route's modules use the route alias and retain their own dependency rules.
     const internal = relativeParts.indexOf("_")
     const isModule =
-      firstInsideSrc === "app" && internal >= 0 && relativeParts[internal + 1] === "modules"
+      firstInsideSrc === "routes" && internal !== -1 && relativeParts[internal + 1] === "modules"
     const layer = isModule ? "modules" : (firstInsideSrc as RofdLayer)
     const segments = relativeParts.slice(isModule ? internal + 2 : 2).filter(Boolean)
     return {
@@ -231,20 +230,31 @@ const hasIndex = (entries: fs.Dirent[]) =>
   entries.some((entry) => entry.isFile() && isIndexFileName(entry.name))
 
 // WHY: Include the owning route so same-named modules have distinct public boundaries.
+const moduleDirectory = (parsed: ParsedRofdPath) =>
+  parsed.relativePath.slice(0, -parsed.layerSubpath.length) + parsed.segments[0]
+
 export const getModulePath = (parsed: ParsedRofdPath) =>
-  parsed.relativePath.slice("src/app/".length, -parsed.layerSubpath.length) + parsed.segments[0]
+  moduleDirectory(parsed).split("/").slice(2).join("/")
+
+export const moduleImportPath = (module: string, kit: boolean) =>
+  `#routes/${module}${kit ? "/index.ts" : ""}`
 
 export const inspectModule = (parsed: ParsedRofdPath) => {
   if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
-  const directory = path.join(parsed.projectRoot, "src", "app", getModulePath(parsed))
+  const directory = path.join(parsed.projectRoot, moduleDirectory(parsed))
   const files = readDirectory(directory)
   if (!files) return null
   if (hasIndex(files)) return { kind: "module" } as const
 
   const entries = new Set<string>()
   for (const child of files) {
-    if (!child.isDirectory() || child.name.startsWith(".") || RESERVED_MODULE_DIRS.has(child.name))
+    if (
+      !child.isDirectory() ||
+      child.name.startsWith(".") ||
+      RESERVED_MODULE_DIRS.has(child.name)
+    ) {
       continue
+    }
     const children = readDirectory(path.join(directory, child.name))
     if (children && hasIndex(children)) entries.add(child.name)
   }
@@ -280,13 +290,13 @@ export const parseModuleReference = (
   }
 }
 
-export const isAppRouteFile = (parsed: ParsedRofdPath): boolean => {
-  if (parsed.layer !== "app") return false
+export const isRouteFile = (parsed: ParsedRofdPath): boolean => {
+  if (parsed.layer !== "routes") return false
   return !parsed.segments.includes("_")
 }
 
-export const getAppRouteOwner = (parsed: ParsedRofdPath): string | null => {
-  if (parsed.layer !== "app") return null
+export const getRouteOwner = (parsed: ParsedRofdPath): string | null => {
+  if (parsed.layer !== "routes") return null
   const internalIndex = parsed.segments.indexOf("_")
   if (internalIndex === -1) {
     return parsed.segments.slice(0, -1).join("/")
@@ -307,7 +317,7 @@ export const getSliceContainers = (parsed: ParsedRofdPath, transit = false): Sli
   let cursor: number
   let kind: SliceContainer["containerKind"]
 
-  if (internalIndex >= 0 && (parsed.layer !== "modules" || parsed.segments.includes("_"))) {
+  if (internalIndex !== -1 && (parsed.layer !== "modules" || parsed.segments.includes("_"))) {
     cursor = internalIndex + 1
     kind = "internal"
   } else if (parsed.layer === "common") {
@@ -352,7 +362,9 @@ export const findDeepSliceEntityTarget = (
   importer: ParsedRofdPath,
   transit = false,
 ): DeepSliceEntityTarget | null => {
-  if (target.layer !== "common" && target.layer !== "modules" && target.layer !== "app") return null
+  if (target.layer !== "common" && target.layer !== "modules" && target.layer !== "routes") {
+    return null
+  }
 
   for (const container of getSliceContainers(target, transit)) {
     const { containerPath, sliceSegment: slice, restSegments: rest } = container

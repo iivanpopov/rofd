@@ -1,31 +1,29 @@
 ---
 name: rofd-styles
-description: Semantic class naming, canonical role dictionary, collision resolution, and `data-*` state axes for CSS Modules (`*.module.css`) and scoped `<style>` beyond `@rofd/stylelint`. Use when naming CSS classes, resolving class collisions, deciding when to extract a child component from styles, or designing `data-*` variants and states.
+description: ROFD styles for CSS Modules and scoped Svelte CSS. Use to name roles, resolve collisions, extract child components and model states with data or ARIA attributes.
 ---
 
-# ROFD Styles Standard
-
-Semantic naming, decomposition triggers, and `data-*` state design for component-scoped CSS beyond what `@rofd/stylelint` checks automatically.
+# Component styles
 
 ## Semantic Naming & Redesign Test
 
-Name classes after the element's **role, meaning, or feature** so they pass the **redesign test**: if the block moves to mobile, flips axis, or changes palette tomorrow, every class name remains true.
+Apply the redesign test. A role name should still fit after a change of layout, screen size or palette.
 
-- Name the top-level wrapper `.root`; prefer single-word role names.
-- Reserve global stylesheets strictly for design tokens, resets, font declarations, and shared keyframes/transitions; size and color icon components through a local `.icon` class.
-- For structural wrappers without a domain entity: pick a semantic group first (`.author`, `.pricing`), otherwise use neutral structural words (`.group`, `.wrapper`, `.inner`, `.content`, `.body`). Layout-named classes (`.horizontal`, `.vertical`, `.centered`) belong exclusively inside layout primitives (`Stack`, `Grid`) where layout itself is the feature.
+- Prefer single-word roles.
+- Keep global tokens, resets, fonts and shared animations in `src/assets/styles/`. Size and color icons through the local `.icon` class.
+- Name a wrapper for its group (`.author`, `.pricing`) when possible. Fall back to a structural role such as `.group` or `.body`. Reserve layout names such as `.horizontal` for primitives like `Stack` where layout is the feature.
 
-## Collision Resolution & Component Extraction Trigger
+## Resolve role collisions
 
-When two sub-blocks in one stylesheet need the same role (for example, a page `.title` and a card `.title`), resolve in order:
+When a page and a card both need `.title` in one stylesheet, choose the first applicable option.
 
-1. **Extract a component:** once a sub-block develops its own recurring roles (`.header`, `.title`, `.description`, `.actions`), extract it into a child component with its own scoped stylesheet and `.root`.
-2. **Scope locally:** for small sub-blocks, nest inside a semantic container (`.section > .title`, `.card > .header`).
-3. **Two-word name (last resort):** use a compound name (`.sectionTitle`) only when the element renders in a portal or nesting harms readability.
+1. Extract a child with its own scoped styles when several roles recur together (`.header`, `.title`, `.actions`).
+2. For small blocks, nest under a semantic container (`.section > .title`, `.card > .header`).
+3. Use a compound name (`.sectionTitle`) only when the element renders in a portal or nesting harms readability.
 
 ## Canonical Role Dictionary & Derivation
 
-Pick from this compact core before inventing new class names:
+Prefer these roles when naming a new class.
 
 | Role                 | Canonical classes                                                                     | Consolidates / usage                                                                                    |
 | -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -37,15 +35,15 @@ Pick from this compact core before inventing new class names:
 | Notices & statuses   | `.notice`, `.error`, `.badge`, `.indicator`                                           | `.notice` + `data-tone` for status banners/feedback; `.error` strictly for field validation text        |
 | Media                | `.icon`, `.avatar`, `.artwork`, `.media`                                              | `.icon` for all icon slots (never `.actionIcon` / `.tabIcon`)                                           |
 
-Derive names outside this core with three rules:
+For roles outside the table, use the following conventions.
 
-1. **Compound UI primitives:** match the primitive's API part (`.trigger`, `.popup`, `.overlay`, `.portal`, `.viewport`, `.positioner`).
-2. **Nested containers & domain entities:** one role word for containers (`.section`, `.card`, `.panel`, `.form`, `.summary`, `.preview`, `.filters`, `.toolbar`) and one entity word for domain items (`.name`, `.meta`, `.date`, `.amount`, `.count`, `.price`).
-3. **Single positioned action slots:** use `.actions` + `.action` (`data-variant`) for button groups; use role names (`.close`, `.back`, `.submit`) for a single positioned layout slot.
+1. For compound primitives, match the primitive's API part (`.trigger`, `.popup`, `.overlay`, `.portal`, `.viewport`, `.positioner`).
+2. Choose one role word for containers (`.section`, `.card`, `.panel`, `.form`, `.summary`, `.preview`, `.filters`, `.toolbar`) and one entity word for domain items (`.name`, `.meta`, `.date`, `.amount`, `.count`, `.price`).
+3. Use `.actions` + `.action` (`data-variant`) for button groups. Use role names (`.close`, `.back`, `.submit`) for a single positioned layout slot.
 
 ## States & Variants (`data-*` / `aria-*`)
 
-Express states, visual variants, tones, sizes, orientations, alignments, and slot sides via `data-*` attributes (or standard `aria-*` such as `aria-pressed` and `aria-selected`) rather than modifier classes:
+Use existing semantic attributes such as `aria-pressed` and `aria-selected` for styling when they already express the state. Use `data-*` for other states and variants.
 
 | Axis                     | Attribute pattern                                              |
 | ------------------------ | -------------------------------------------------------------- |
@@ -56,8 +54,4 @@ Express states, visual variants, tones, sizes, orientations, alignments, and slo
 | Slot side                | `data-side="start"`                                            |
 | Boolean state (presence) | `data-disabled`, `data-invalid`, `data-active`, `data-loading` |
 
-In React CSS Modules, merge root classes with `cn(styles.root, className)` and pass boolean presence attributes as `data-loading={loading ? '' : undefined}`.
-
-## Completion Check
-
-Verify every touched stylesheet passes the redesign test, draws from the canonical role dictionary, resolves collisions via the extraction ladder, and models state axes through `data-*` / `aria-*`.
+Check a state change in the rendered markup. A false presence flag must remove its `data-*` attribute.

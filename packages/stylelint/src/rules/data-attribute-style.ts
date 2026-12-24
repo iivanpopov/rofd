@@ -1,7 +1,7 @@
 import type { Rule } from "stylelint"
 import stylelint from "stylelint"
 
-import { extractAttributeTokens } from "../lib/selectors"
+import { extractAttributeTokens, isInsideGlobalBlock } from "../lib/selectors"
 
 const {
   createPlugin,
@@ -20,53 +20,54 @@ export const dataAttributeStyleMessages = ruleMessages(dataAttributeStyleRuleNam
   legacyUiSize: () => 'Use "data-size" instead of legacy "data-ui-size".',
 })
 
-const ruleFunction: Rule = (primary) => {
-  return (root, result) => {
-    const isValid = validateOptions(result, dataAttributeStyleRuleName, {
-      actual: primary,
-      possible: [true],
-    })
-    if (!isValid) return
+const ruleFunction: Rule = (primary) => (root, result) => {
+  const isValid = validateOptions(result, dataAttributeStyleRuleName, {
+    actual: primary,
+    possible: [true],
+  })
+  if (!isValid) return
 
-    root.walkRules((ruleNode) => {
-      const attributes = extractAttributeTokens(ruleNode.selector)
+  const svelte = root.source?.input.file?.endsWith(".svelte")
+  root.walkRules((ruleNode) => {
+    if (svelte && isInsideGlobalBlock(ruleNode)) return
+    const attributes = extractAttributeTokens(ruleNode.selector)
 
-      for (const attr of attributes) {
-        if (!attr.name.toLowerCase().startsWith("data-")) continue
+    for (const attr of attributes) {
+      if (svelte && attr.isInsideGlobal) continue
+      if (!attr.name.toLowerCase().startsWith("data-")) continue
 
-        if (attr.name === "data-ui-size") {
-          report({
-            result,
-            ruleName: dataAttributeStyleRuleName,
-            message: dataAttributeStyleMessages.legacyUiSize(),
-            node: ruleNode,
-            word: attr.name,
-          })
-          continue
-        }
-
-        if (!KEBAB_DATA_ATTR.test(attr.name)) {
-          report({
-            result,
-            ruleName: dataAttributeStyleRuleName,
-            message: dataAttributeStyleMessages.invalidCase(attr.name),
-            node: ruleNode,
-            word: attr.name,
-          })
-        }
-
-        if (attr.value === "true" || attr.value === "false") {
-          report({
-            result,
-            ruleName: dataAttributeStyleRuleName,
-            message: dataAttributeStyleMessages.noBooleanValue(attr.raw, attr.name),
-            node: ruleNode,
-            word: attr.raw,
-          })
-        }
+      if (attr.name === "data-ui-size") {
+        report({
+          result,
+          ruleName: dataAttributeStyleRuleName,
+          message: dataAttributeStyleMessages.legacyUiSize(),
+          node: ruleNode,
+          word: attr.name,
+        })
+        continue
       }
-    })
-  }
+
+      if (!KEBAB_DATA_ATTR.test(attr.name)) {
+        report({
+          result,
+          ruleName: dataAttributeStyleRuleName,
+          message: dataAttributeStyleMessages.invalidCase(attr.name),
+          node: ruleNode,
+          word: attr.name,
+        })
+      }
+
+      if (attr.value === "true" || attr.value === "false") {
+        report({
+          result,
+          ruleName: dataAttributeStyleRuleName,
+          message: dataAttributeStyleMessages.noBooleanValue(attr.raw, attr.name),
+          node: ruleNode,
+          word: attr.raw,
+        })
+      }
+    }
+  })
 }
 
 ruleFunction.ruleName = dataAttributeStyleRuleName

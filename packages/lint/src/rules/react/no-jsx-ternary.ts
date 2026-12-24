@@ -16,7 +16,7 @@ export const noJsxTernaryRule = defineRule({
     return {
       ConditionalExpression(node) {
         const parent = node.parent
-        if (!parent || parent.type !== "JSXExpressionContainer") return
+        if (parent?.type !== "JSXExpressionContainer") return
         const grandParent = parent.parent
         if (grandParent?.type === "JSXElement" || grandParent?.type === "JSXFragment") {
           context.report({

@@ -11,6 +11,7 @@ import {
   parseRofdPath,
   stripFileExtensions,
 } from "../../lib/paths"
+import { kitSourceBasename } from "../../lib/sveltekit"
 
 const FORBIDDEN_DUMP_BASENAMES = new Set([
   "utils",
@@ -30,9 +31,9 @@ const inspectEntityDirOnDisk = (
 ): { hasIndex: boolean; isSingleFileFolder: boolean } | null => {
   try {
     if (!fs.existsSync(dirPath)) return null
-    const entries = fs.readdirSync(dirPath, { withFileTypes: true }).filter((entry) => {
-      return !entry.name.startsWith(".")
-    })
+    const entries = fs
+      .readdirSync(dirPath, { withFileTypes: true })
+      .filter((entry) => !entry.name.startsWith("."))
     const hasIndex = entries.some((entry) => !entry.isDirectory() && isIndexFileName(entry.name))
     const nonIndexEntries = entries.filter(
       (entry) => entry.isDirectory() || !isIndexFileName(entry.name),
@@ -47,6 +48,7 @@ const inspectEntityDirOnDisk = (
 
 export const sliceStructureRule = defineRule({
   meta: {
+    schema: [{ enum: ["react", "sveltekit"] }],
     type: "problem",
     docs: {
       description:
@@ -54,13 +56,13 @@ export const sliceStructureRule = defineRule({
     },
     messages: {
       legacyModulesDirectory:
-        "Move 'src/modules/' entries to the nearest shared route's '_/modules/' and import them through '#app/'.",
+        "Move 'src/modules/' entries to the nearest shared route's '_/modules/' and use the route alias.",
       missingModuleIndex:
         "Module '{{module}}' needs a root index.ts or a public entry directory with its own index.ts.",
       invalidTransitEntry:
         "Directory '{{entry}}' in family '{{module}}' must be a public entry with its own index.ts. Put shared internals under _/.",
       invalidSliceName:
-        "Invalid slice directory '{{slice}}' inside '{{container}}'. Use only: components, hooks, lib, constants{{extra}}.",
+        "Invalid slice directory '{{slice}}' inside '{{container}}'. Use components, lib, constants{{extra}}.",
       forbiddenDumpFilename:
         "Dump filename '{{file}}' is forbidden inside '{{slice}}/'. Name files by a concrete narrow topic.",
       missingEntityIndex:
@@ -99,13 +101,16 @@ export const sliceStructureRule = defineRule({
           const { sliceSegment, containerKind, containerPath, restSegments } = container
 
           const isAllowedSlice =
-            STANDARD_SLICES.has(sliceSegment) ||
+            (STANDARD_SLICES.has(sliceSegment) &&
+              (sliceSegment !== "hooks" || context.options[0] === "react")) ||
             (containerKind === "common" && sliceSegment === "types") ||
             (containerKind === "module" && (sliceSegment === "modules" || sliceSegment === "_"))
 
           if (!isAllowedSlice) {
-            const extra =
-              containerKind === "common" ? ", types" : containerKind === "module" ? ", modules" : ""
+            let extra = ""
+            if (containerKind === "common") extra = ", types"
+            else if (containerKind === "module") extra = ", modules"
+            if (context.options[0] === "react") extra += ", hooks"
             context.report({
               node,
               messageId: "invalidSliceName",
@@ -118,9 +123,11 @@ export const sliceStructureRule = defineRule({
             return
           }
 
-          const fileName = restSegments[restSegments.length - 1]
+          const fileName = restSegments.at(-1)
           if (!fileName) return
-          const baseName = stripFileExtensions(fileName)
+          const kitName =
+            context.options[0] === "sveltekit" ? kitSourceBasename(fileName) : undefined
+          const baseName = kitName ?? stripFileExtensions(fileName)
 
           if (
             restSegments.length <= 2 &&

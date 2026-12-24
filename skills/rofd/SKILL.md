@@ -1,90 +1,49 @@
 ---
 name: rofd
-description: ROFD (Route-Oriented Fractal Design) architecture decisions not enforced by `@rofd/lint`. Use when placing new code (LCA), encapsulating behavior in `_/modules/`, organizing `lib/` files and validation schemas, designing manual `src/api/` endpoints, breaking module cycles, or handling async errors with `toResult`.
+description: ROFD placement and dependency rules. Use to find a shared owner, design module boundaries, break import cycles, organize API contracts or separate domain logic from presentation.
 ---
 
-# ROFD Core Architecture
+# Route-Oriented Fractal Design
 
-Architectural judgment and conventions beyond what `@rofd/lint` checks automatically.
+## Find the owner
 
-## Placement (LCA) & Layer Discipline
+1. Identify the current consumers. Check their ancestor slices, existing domain modules and `src/common/` for an owner before adding a new unit.
+2. Keep a private implementation with its consumer. When a component needs its own files, give it a directory with an `index.ts` and put private children in its `components/`.
+3. For route-owned code, find the lowest common ancestor (LCA) in the physical `src/routes/` tree, including pathless layouts and groups. Place the shared unit in `<lca>/_/<slice>/`. For example, `shop/catalog` and `shop/favorites` share `src/routes/shop/_/`. Use `#routes/*` for cross-module imports.
+4. Put portable code in `src/common/<slice>/` only if another product could use it unchanged. A money formatter accepts currency and locale. The product chooses them.
 
-Use the directory tree under `src/app/` to find the lowest common ancestor (LCA) of the routes that use the code. Include every route directory, even when it adds no URL segment.
+A container without an index uses `_/` for private code shared by its children. A unit with its own `index.ts` holds private slices directly. Files directly under `src/` can also use their project's `src/routes/_/`.
 
-1. Keep private implementation inside its component. Keep page behavior in `app/<route>/_/<slice>/`. If several routes share code and their LCA is below `app/`, place it in `<lca>/_/<slice>/`. For example, `_authorized/catalog/` and `_authorized/favorites/` share `app/_authorized/_/`. The same rule applies to `(group)/`.
-2. Apply the same placement rule at the root. Keep application wiring in `app/_/`. Use `<lca>/_/modules/<name>/` at any depth when a public API can hide related decisions that callers would otherwise have to coordinate. A single route may own a module. Shared code can stay a plain component, hook or topic file. See [module boundaries](MODULES.md).
-3. Keep manual requests and wire DTOs in `src/api/<url-path>.ts`. Generated clients stay in `gen/`.
-4. Use `src/common/<slice>/` only for portable code. Ask whether a different product could use it unchanged. Pass currency and locale to a generic formatter. Let `app/_/modules/products` choose USD and en-US for its prices.
-5. Share private code between siblings of a container without an index via `<parent>/_/`.
+At the third nested `components/`, check whether a child owns an independent workflow or serves other consumers. Keep a purely visual child local regardless of depth.
 
-- Check ancestor slices up to `app/_/` and `common/` before creating a new unit.
-- Nest a child component used solely by one parent inside `<parent>/components/` (turning the parent into a folder with `index.ts`).
-- If a portable helper acquires domain logic, move that logic to its closest consumer or existing domain owner.
-- Co-locate domain types beside their source of truth (`lib/`, `constants/`, component files); reserve `common/types/` strictly for ambient `.d.ts` and generic TS utility types.
-- Co-locate unit tests (`*.test.*`) beside source files (promoting single-file units into folders); place E2E/browser tests in root `test/`.
-- Never hand-edit `gen/`; update generator schemas/configs instead.
+## Choose a slice
 
-### Reviewing nested components
+| What the owner exposes                                  | Where it belongs                         |
+| ------------------------------------------------------- | ---------------------------------------- |
+| UI                                                      | `components/`                            |
+| Static values, string enums and view maps               | `constants/<topic>.ts`                   |
+| Functions, classes, computed runtime values and schemas | `lib/<topic>.ts`                         |
+| Domain types                                            | Beside the declaration that defines them |
+| Generic utility types and ambient declarations          | `src/common/types/`                      |
 
-At the third nested `components/`, check whether the child has its own workflow, validation, cache updates, or consumers outside the parent. Keep a purely visual child local. Move shared route UI to the nearest ancestor slice. A category selector can stay inside a product form even when it has a hook. Depth alone never justifies a new module. This is a review prompt with no maximum depth.
+Group related operations under a domain noun. At roughly 150–250 lines, look for independent topics. For example, `constants/site.ts` holds site metadata and `lib/site.ts` builds URLs.
 
-### When to Use `_/`
+Keep a schema private to its form or route until a second file uses it. Then lift it to the nearest shared `lib/<topic>.ts`. Name its inferred type only when referenced. Keep enum wire values intact and add a view map only for extra metadata such as icons or tones.
 
-Use `_/` inside containers that expose no `index.ts`:
+Keep unit tests beside their source and browser tests under `test/`. Change generated output through the generator or its inputs.
 
-- `common/components/_/` — private UI-kit internals
-- `api/_/` — private HTTP transport
-- `app/<route>/_/modules/<family>/_/` — private core shared across transit-family entries
-- `app/_/` — app-wide modules and infrastructure (query client, overlays, shell)
-- `app/<route>/_/` — route- or branch-local code
+## Presentation boundary
 
-Files directly under `src/` may import app infrastructure from `app/_/` without configuration. Route internals and private code in other layers stay scoped to their owner.
+Return raw domain values and validation message keys. Format single fields at render time. For heterogeneous display lists or localized search and sorting, use a pure presentation mapper that accepts the current locale and translator. Translate imperative notifications at the call site.
 
-Omit `_/` inside encapsulated units that already expose an `index.ts`.
+Use positive boolean names and `is`, `has`, `can` or `should` for predicates. Use full entity names in collection callbacks.
 
-## Constants & Slice Ownership
+## Specialized decisions
 
-Every declaration follows one rule: keep it private in its only consumer; once exported, move it to the matching slice at the LCA of its consumers. Composition containers (such as app shells and overlay mounts) only import and render domain units from their LCA rather than absorbing them.
+- For a public domain API, submodules, transit families or cyclic imports, read [MODULES.md](MODULES.md).
+- For manual endpoints, transport configuration or mapping DTOs from any client, read [API.md](API.md).
+- For React model hooks, compound UI or TanStack Router and Query, use `rofd-react`.
+- For Svelte reactive classes, layout state or Kit data flow, use `rofd-sveltekit`.
+- For CSS Modules or scoped Svelte class roles and state attributes, use `rofd-styles`.
 
-| Right-hand side of `=`                                                                                                             | Category         | Naming                                                        | Export slice  |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- | ------------- |
-| Literal data (primitive, array, object, regex, static view-map)                                                                    | Constant         | `SCREAMING_SNAKE_CASE`                                        | `constants/`  |
-| `as const` string enum object + same-named `type`                                                                                  | Enum             | `PascalCase`                                                  | `constants/`  |
-| Returns JSX (or component wrapper / compound namespace)                                                                            | Component        | `PascalCase`                                                  | `components/` |
-| `use*` hook function                                                                                                               | Hook             | `useCamelCase`                                                | `hooks/`      |
-| Functions, classes, `new` instances, factories (`queryClient`, `source`), Valibot schemas (`*Schema`), React contexts (`*Context`) | Logic / Instance | `camelCase` (`PascalCase` for classes, `*Schema`, `*Context`) | `lib/`        |
-
-Global stylesheets belong in `src/assets/styles/`. Keep static values like `APP_NAME`, `DOCS_ROUTE`, and `GIT_CONFIG` together in `constants/site.ts`, and import them into `lib/site.ts` for URL builders and other functions.
-
-## Topic-Based `lib/`, Schemas, and `toResult`
-
-- **Topic-based `lib/`:** group pure TypeScript logic (helpers, types, parsers, mappers, clients, cache utilities) by a concrete domain noun (`lib/date.ts`, `lib/query.ts`, `lib/transaction.ts`) rather than one function per file. Split into two topics or a `lib/<topic>/index.ts` submodule once a file grows past ~150–250 lines or develops independent subtopics.
-- **Validation schema LCA:** keep a single-consumer schema (one route, form, or model hook) private in that file; lift to the nearest shared `lib/<topic>.ts` once 2+ files consume it. Declare the inferred output type only when referenced, and store error messages as domain/i18n keys rather than pre-translated strings.
-- **Enum view maps:** add a `RECORD_VIEW` map beside an `as const` enum only when attaching extra UI metadata (icons, tones, copy), not to fix casing. Re-export external non-PascalCase contracts under a `PascalCase` name while preserving original values.
-- **Async errors (`toResult`):** let HTTP clients throw on 4xx/5xx and network failures so query/cache layers track errors accurately. Wrap fallible async calls (especially mutations) with `toResult` from `#common/lib/result` (`{ ok: true; data: T } | { ok: false; error: unknown }`), guard with a flat early return (`if (!result.ok) { ...; return }`), and run post-request steps linearly so post-request bugs surface normally. Centralize global reactions (401 logout, telemetry, fallback errors) in shared client/cache handlers.
-
-## Formatting & Localization Boundary
-
-Keep domain logic decoupled from display formatting and i18n:
-
-- **Domain layer (`modules/`, domain hooks, pure `lib/` helpers, static schemas):** return raw domain values (numbers, timestamps/`Date`, enums) and store i18n keys in static schemas; keep global i18n singletons out of domain code.
-- **Single fields in UI:** format and translate directly at render time (`formatMoney(order.price)`, `t('title')`).
-- **Heterogeneous display lists (`[{ label, value }]`):** extract a pure view-mapper in the presentation layer accepting `t` and `locale` explicitly (`buildMetaItems(item, t, locale)`), called from the component subscribed to the reactive i18n hook.
-- **Localized filtering/sorting and imperative notifications:** derive localized `{ value, label, searchKey }` options in a container hook from the reactive `t`, and pass translated strings into imperative UI APIs (`toast.add({ title: t(...) })`) from event handlers.
-
-## Minimal Exports & Semantic Naming
-
-- Keep declarations private by default; add `export` only when imported by another file.
-- Name booleans positively (without `not*`/`no*`); prefix predicate functions with `is`/`has`/`can`/`should`.
-- Use full domain entity names in collection callbacks (`items.map((item) => ...)`; `char`, `i`, `j` permitted).
-
-## Disclosed References & Companion Skills
-
-- Structuring manual HTTP clients, URL-mirrored `src/api/` endpoints, or request/query contracts: read [`API.md`](API.md).
-- Designing domain submodules, transit families, cycle resolution, or IoC: read [`MODULES.md`](MODULES.md).
-- React components, model hooks, TanStack Router/Query, and overlays: use `rofd-react`.
-- Semantic class naming, collision resolution, and `data-*` design for CSS Modules / scoped `<style>`: use `rofd-styles` (omit for utility-CSS setups such as Tailwind).
-
-## Completion Check
-
-For each module, identify its consumers, check its location against their LCA and name the decision its public API hides. Verify each unit has a clear owner and the narrowest useful visibility without ancestor duplicates, uses `_/` only where no `index.ts` exists, keeps `lib/` topic-focused, exports minimally, and follows `API.md` / `MODULES.md` where applicable.
+Before finishing a move, trace each changed import. Every consumer must be inside the owner's visibility boundary and access only the public contract of other units.

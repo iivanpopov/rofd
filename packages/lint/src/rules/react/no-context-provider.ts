@@ -24,10 +24,10 @@ export const noContextProviderRule = defineRule({
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier") return
         const init = unwrapExpression(node.init)
-        if (!init || init.type !== "CallExpression") return
+        if (init?.type !== "CallExpression") return
         const calleePath = getMemberPath(init.callee)
         if (!calleePath) return
-        if (calleePath[calleePath.length - 1] === "createContext") {
+        if (calleePath.at(-1) === "createContext") {
           contextNames.add(node.id.name)
         }
       },
@@ -39,7 +39,8 @@ export const noContextProviderRule = defineRule({
         const objectPath = getMemberPath(openingName.object)
         if (!objectPath || objectPath.length === 0) return
 
-        const lastObjectName = objectPath[objectPath.length - 1]
+        const lastObjectName = objectPath.at(-1)
+        if (!lastObjectName) return
         const fullObjectName = objectPath.join(".")
         const isReactContext =
           contextNames.has(fullObjectName) ||

@@ -8,99 +8,99 @@ const source = createModuleFixture(
   "auth/_/lib/token.ts",
   "incomplete/lib/index.ts",
 )
-const ruleTester = createRuleTester()
 
-ruleTester.run("no-barrel-files", noBarrelFilesRule, {
+createRuleTester().run("no-barrel-files", noBarrelFilesRule, {
   valid: [
     {
-      name: "private helpers do not turn a normal module into a family",
-      filename: source("app/_/modules/auth/index.ts"),
-      code: "export { login } from './lib/login'",
-    },
-    {
-      name: "domain module root index.ts is allowed",
-      filename: "/repo/src/app/_/modules/products/index.ts",
+      name: "Should allow domain module root index.ts",
+      filename: "/repo/src/routes/_/modules/products/index.ts",
       code: "export { ProductCard } from './components/product-card'",
     },
     {
-      name: "transit family entry index.ts is allowed",
-      filename: source("app/_/modules/oauth/google/index.ts"),
+      name: "Should not treat private helpers as making a normal module a family",
+      filename: source("routes/_/modules/auth/index.ts"),
+      code: "export { login } from './lib/login'",
+    },
+    {
+      name: "Should allow transit family entry index.ts",
+      filename: source("routes/_/modules/oauth/google/index.ts"),
       code: "export { googleOAuth } from './lib/google'",
     },
     {
-      name: "multi-file component entity index.ts is allowed",
+      name: "Should allow multi-file component entity index.ts",
       filename: "/repo/src/common/components/button/index.ts",
       code: "export { Button } from './button'",
     },
     {
-      name: "TanStack Router route index.tsx is allowed",
-      filename: "/repo/src/app/(catalog)/index.tsx",
+      name: "Should allow route index.tsx inside a route directory",
+      filename: "/repo/src/routes/(catalog)/index.tsx",
       code: "export const Route = {}",
     },
     {
-      name: "TanStack Router root index.tsx is allowed",
-      filename: "/repo/src/app/index.tsx",
-      code: "export const Route = {}",
-    },
-    {
-      name: "API resource root URL index.ts is allowed",
+      name: "Should allow API resource root index.ts",
       filename: "/repo/src/api/products/index.ts",
       code: "export const getProducts = () => null",
+    },
+    {
+      name: "Should allow TanStack Router root index.tsx",
+      options: ["tanstack"],
+      filename: "/repo/src/routes/index.tsx",
+      code: "export const Route = {}",
     },
   ],
   invalid: [
     {
-      name: "nested slice barrels in a transit entry are forbidden",
-      filename: source("app/_/modules/oauth/google/components/form/hooks/index.ts"),
-      code: "export * from './use-form'",
-      errors: [{ messageId: "forbiddenSliceBarrel" }],
-    },
-    {
-      name: "common/index.ts layer barrel is forbidden",
+      name: "Should reject common/index.ts layer barrel",
       filename: "/repo/src/common/index.ts",
       code: "export * from './lib/class-name'",
       errors: [{ messageId: "forbiddenLayerBarrel" }],
     },
     {
-      name: "api/index.ts layer barrel is forbidden",
+      name: "Should reject api/index.ts layer barrel",
       filename: "/repo/src/api/index.ts",
       code: "export * from './client'",
       errors: [{ messageId: "forbiddenLayerBarrel" }],
     },
     {
-      name: "modules/index.ts layer barrel is forbidden",
-      filename: "/repo/src/app/_/modules/index.ts",
+      name: "Should reject modules/index.ts layer barrel",
+      filename: "/repo/src/routes/_/modules/index.ts",
       code: "export * from './auth'",
       errors: [{ messageId: "forbiddenLayerBarrel" }],
     },
     {
-      name: "internal _/index.ts barrel is forbidden",
-      filename: "/repo/src/app/_/index.ts",
+      name: "Should reject internal _/index.ts barrel",
+      filename: "/repo/src/routes/_/index.ts",
       code: "export * from './lib/query'",
       errors: [{ messageId: "forbiddenInternalBarrel" }],
     },
     {
-      name: "slice names are reserved even when a module has no root index",
-      filename: source("app/_/modules/incomplete/lib/index.ts"),
-      code: "export * from './token'",
-      errors: [{ messageId: "forbiddenSliceBarrel" }],
-    },
-    {
-      name: "common/components/index.ts slice barrel is forbidden",
+      name: "Should reject common/components/index.ts slice barrel",
       filename: "/repo/src/common/components/index.ts",
       code: "export { Button } from './button'",
       errors: [{ messageId: "forbiddenSliceBarrel" }],
     },
     {
-      name: "module lib/index.ts slice barrel is forbidden",
-      filename: "/repo/src/app/_/modules/auth/lib/index.ts",
+      name: "Should reject module lib/index.ts slice barrel",
+      filename: "/repo/src/routes/_/modules/auth/lib/index.ts",
       code: "export * from './session'",
       errors: [{ messageId: "forbiddenSliceBarrel" }],
     },
     {
-      name: "route _/components/index.ts slice barrel is forbidden",
-      filename: "/repo/src/app/(catalog)/_/components/index.ts",
+      name: "Should reject route _/components/index.ts slice barrel",
+      filename: "/repo/src/routes/(catalog)/_/components/index.ts",
       code: "export { CatalogGrid } from './catalog-grid'",
+      errors: [{ messageId: "forbiddenSliceBarrel" }],
+    },
+    {
+      name: "Should reject slice barrel even when a module has no root index",
+      filename: source("routes/_/modules/incomplete/lib/index.ts"),
+      code: "export * from './token'",
+      errors: [{ messageId: "forbiddenSliceBarrel" }],
+    },
+    {
+      name: "Should reject nested slice barrel inside a transit entry",
+      filename: source("routes/_/modules/oauth/google/components/form/hooks/index.ts"),
+      code: "export * from './use-form'",
       errors: [{ messageId: "forbiddenSliceBarrel" }],
     },
   ],

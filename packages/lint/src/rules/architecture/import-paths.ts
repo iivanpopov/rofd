@@ -2,39 +2,42 @@ import { defineRule } from "vite-plus/lint/plugins"
 
 import { createImportSourceVisitor } from "../../lib/imports"
 import {
-  getAppRouteOwner,
+  getRouteOwner,
   inspectModule,
   getModulePath,
+  moduleImportPath,
   parseRofdPath,
   resolveImportPath,
 } from "../../lib/paths"
 
 export const importPathsRule = defineRule({
   meta: {
+    schema: [{ enum: ["sveltekit"] }],
     type: "suggestion",
     docs: {
       description:
-        "Require # layer aliases for cross-layer, cross-module, and deep app-root imports instead of ../.. ladders.",
+        "Require # layer aliases for cross-layer, cross-module, and deep imports from the route root instead of ../.. ladders.",
     },
     messages: {
       preferCrossLayerAlias:
         "Use '#{{layer}}/*' alias instead of cross-layer relative import '{{source}}'.",
       preferCrossModuleAlias:
-        "Use '#app/{{module}}' alias instead of cross-module relative import '{{source}}'.",
+        "Use '{{path}}' alias instead of cross-module relative import '{{source}}'.",
       preferAppRootAlias:
-        "Use '#app/_/*' alias instead of multi-level relative import '{{source}}' to app root internal folder.",
+        "Use '#routes/_/*' alias instead of multi-level relative import '{{source}}' to the route root’s internal folder.",
     },
   },
   createOnce(context) {
     return createImportSourceVisitor(({ source, node }) => {
       const importer = parseRofdPath(context.filename)
-      if (!importer || !importer.layer) return
+      if (!importer?.layer) return
       if (importer.layer === "gen" || importer.layer === "test") return
 
       const resolved = resolveImportPath(context.filename, source)
       if (resolved.kind !== "relative" || !resolved.parsed?.layer) return
 
       const target = resolved.parsed
+      if (target.projectRoot !== importer.projectRoot) return
 
       if (target.layer === "modules" && target.segments.length > 0) {
         const root = getModulePath(target)
@@ -43,7 +46,13 @@ export const importPathsRule = defineRule({
           context.report({
             node,
             messageId: "preferCrossModuleAlias",
-            data: { module: entry ? `${root}/${entry}` : root, source },
+            data: {
+              path: moduleImportPath(
+                entry ? `${root}/${entry}` : root,
+                context.options[0] === "sveltekit",
+              ),
+              source,
+            },
           })
         }
         return
@@ -58,10 +67,10 @@ export const importPathsRule = defineRule({
         return
       }
 
-      if (importer.layer === "app" && target.layer === "app") {
+      if (importer.layer === "routes" && target.layer === "routes") {
         const isTargetAppRootInternal = target.segments[0] === "_"
         const isImporterInAppRootInternal = importer.segments[0] === "_"
-        const importerOwner = getAppRouteOwner(importer)
+        const importerOwner = getRouteOwner(importer)
 
         if (
           isTargetAppRootInternal &&

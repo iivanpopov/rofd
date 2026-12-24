@@ -9,58 +9,56 @@ const source = createModuleFixture(
   "oauth/apple/index.ts",
 )
 
-const ruleTester = createRuleTester()
-
-ruleTester.run("no-self-import", noSelfImportRule, {
+createRuleTester().run("no-self-import", noSelfImportRule, {
   valid: [
     {
-      name: "module internal file imports concrete sibling directly",
-      filename: source("app/_/modules/products/components/product-card.tsx"),
+      name: "Should allow module internal file to import sibling directly",
+      filename: source("routes/_/modules/products/components/product-card.tsx"),
       code: 'import { formatPrice } from "../lib/price"',
     },
     {
-      name: "route imports module public index",
-      filename: source("app/catalog/index.tsx"),
-      code: 'import { ProductCard } from "#app/_/modules/products"',
+      name: "Should allow route to import module public index",
+      filename: source("routes/catalog/index.tsx"),
+      code: 'import { ProductCard } from "#routes/_/modules/products"',
     },
     {
-      name: "module index re-exports its own internals",
-      filename: source("app/_/modules/products/index.ts"),
+      name: "Should allow module index to re-export its own internals",
+      filename: source("routes/_/modules/products/index.ts"),
       code: 'export { ProductCard } from "./components/product-card"',
     },
     {
-      name: "multi-file component internal file imports sibling helper",
+      name: "Should allow multi-file component internal file to import sibling helper",
       filename: source("common/components/select/components/trigger.tsx"),
       code: 'import { useSelect } from "../hooks/use-select"',
     },
   ],
   invalid: [
     {
-      name: "module internal file imports own public index via alias",
-      filename: source("app/_/modules/products/components/product-card.tsx"),
-      code: 'import type { Product } from "#app/_/modules/products"',
+      name: "Should reject module internal file importing own public index via alias",
+      filename: source("routes/_/modules/products/components/product-card.tsx"),
+      code: 'import type { Product } from "#routes/_/modules/products"',
       errors: [{ messageId: "selfImport" }],
     },
     {
-      name: "module internal file imports own public index via relative path",
-      filename: source("app/_/modules/products/lib/price.ts"),
+      name: "Should reject module internal file importing own public index via relative path",
+      filename: source("routes/_/modules/products/lib/price.ts"),
       code: 'import { ProductCard } from ".."',
       errors: [{ messageId: "selfImport" }],
     },
     {
-      name: "submodule internal file imports parent module public index",
-      filename: source("app/_/modules/products/modules/pricing/lib/calc.ts"),
-      code: 'import { ProductCard } from "#app/_/modules/products"',
+      name: "Should reject submodule internal file importing parent module public index",
+      filename: source("routes/_/modules/products/modules/pricing/lib/calc.ts"),
+      code: 'import { ProductCard } from "#routes/_/modules/products"',
       errors: [{ messageId: "selfImport" }],
     },
     {
-      name: "multi-file slice entity imports its own index.ts",
+      name: "Should reject multi-file slice entity importing its own index.ts",
       filename: source("common/components/select/select.tsx"),
       code: 'import type { SelectProps } from "./index"',
       errors: [{ messageId: "selfImport" }],
     },
     {
-      name: "nested slice inside multi-file entity imports entity public index via alias",
+      name: "Should reject nested slice inside multi-file entity importing entity public index via alias",
       filename: source("common/components/select/hooks/use-select.ts"),
       code: 'import type { SelectProps } from "#common/components/select"',
       errors: [{ messageId: "selfImport" }],

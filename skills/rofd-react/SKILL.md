@@ -1,58 +1,24 @@
 ---
 name: rofd-react
-description: React and TanStack Router/Query design patterns for ROFD beyond `@rofd/lint`. Use when deciding model hook boundaries, building headless/compound UI components, structuring URL search state, choosing loaders vs Suspense, wiring global animated overlays, or writing `queryOptions` and `toResult` mutations.
+description: React in ROFD. Use for model hooks, compound controls, animated overlays, TanStack Router loaders and search state, or TanStack Query cache updates and mutations.
 ---
 
-# ROFD React Adapter
+# React in ROFD
 
-React, TanStack Router, and TanStack Query design patterns beyond what `@rofd/lint` checks automatically.
+Use `rofd` for placement, modules and endpoint contracts. React adds a `hooks/` slice. Keep JSX and compound component exports in `components/`. Keep private `*Context` objects in the component’s `lib/`.
 
-## Framework Mapping & Companion Skills
+## Decide whether to extract a model hook
 
-- **Reactive slice:** `hooks/` (`use-*`).
-- **Route tree (`src/app/`):** TanStack Router file routing (`_layout`, `$param`, `__root.tsx`, `(group)`); `_/` is ignored by route discovery (`^_$`).
-- Placement (LCA), `_/` semantics, `src/api/`, modules, or `lib/` organization: use `rofd`.
-- CSS Modules semantic naming and collision resolution: use `rofd-styles`.
+- Keep presentation, local DOM mechanics, simple interactions and layout composition in the component.
+- Extract a model hook when one container coordinates a validated form and mutation, queries driven by the URL, or behavior across sections.
+- Keep a form's model in `components/<form>/hooks/use-<form>.ts`. Lift shared behavior to the owner's `hooks/` only when another consumer needs it.
 
-## Hooks & Context Discipline
+A route model can read route state directly. A module model accepts narrow inputs such as an ID, an entity or a completion callback. Leave visual props, scroll refs and drag interactions with the component.
 
-- Return plain objects (not tuples) from custom hooks and functions.
-- Reserve React Context as a last resort when prop drilling exceeds 2–3 levels and `children` composition cannot solve it (or for implicit state inside a compound component).
+Return named objects from custom hooks. Group container results by role (`refs`, `state`, `queries`, `mutations`, `functions`, `features`). Keep individual capabilities flat. Around 120–150 lines, split the model by responsibility. Move pure computations to `lib/`, independent sections to child containers and complex mechanics such as debounced saves to dedicated hooks.
 
-## Container Model Hooks
+## Composition and data
 
-Extract a model hook to separate non-trivial orchestration logic from large JSX in **stateful containers** — not as a ritual for every component or page.
-
-### When to Extract vs Keep Inline
-
-- **Extract:** validated forms with mutations, queries coordinated with URL state, complex drawers/overlays, pages with cross-section coordination.
-- **Keep inline:** presentational components (`common/components/`, cards), small blocks with 1–2 states or one handler, simple single-section pages (keep logic in `index.tsx`), and layout-composition pages whose autonomous sections own their own logic.
-
-### Hook placement
-
-Keep a form's private model hook in `components/<form>/hooks/`, even inside a domain module. Lift it to the module's `hooks/` only when other consumers share the behavior. Export the form through its public index and keep the model hook private.
-
-### Zero Arguments First & Local DOM Mechanics
-
-- Prefer **0 arguments** by reading route, cache, or store context via `getRouteApi('<routeId>')`, React Query cache, or app stores.
-- When arguments are needed, accept narrow domain `Options` (IDs, entity, completion callbacks) — never mirror component visual props (`className`, `variant`, `title`).
-- Keep local DOM/visual mechanics (`useDraggable`, scroll refs, visual tone calculation) inside the component.
-
-### Decomposition Ceiling (~120–150 Lines)
-
-When a model hook approaches ~120–150 lines, decompose:
-
-1. Pure computations, mappers, schemas, cache updaters, reducers → `lib/<topic>.ts`.
-2. Self-contained form or section → autonomous container component with its own model hook.
-3. Isolated complex mechanic (batch runner, optimistic cancel, debounced save) → flat capability hook composed by the model hook.
-
-Capability hooks and `common/hooks/` return flat objects rather than the 6 container model groups.
-
-## Disclosed References
-
-- Headless UI primitives, `unplugin-icons`, flat vs compound composition, and animated overlay lifecycle: read [`COMPONENTS.md`](COMPONENTS.md).
-- URL search bus, `loader` vs `<Suspense>`, global overlays, `queryOptions`, and `toResult` mutations: read [`ROUTING.md`](ROUTING.md).
-
-## Completion Check
-
-Verify every touched React unit respects model-hook extraction criteria and ~120–150 line ceiling, returns objects from custom hooks, avoids unnecessary Context, and follows `COMPONENTS.md` / `ROUTING.md` where applicable.
+- For controls, icons, compound components, context or dialog lifecycles, read [COMPONENTS.md](COMPONENTS.md).
+- For TanStack Router or TanStack Query, read the relevant section of [ROUTING.md](ROUTING.md). Apply each library's conventions only where it is installed.
+- For CSS Module roles and state attributes, use `rofd-styles`.

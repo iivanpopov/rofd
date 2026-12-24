@@ -5,7 +5,7 @@ import stylelint from "stylelint"
 import {
   extractClassTokens,
   fileBaseNameToCamelCase,
-  isCssModuleFile,
+  isScopedStyleFile,
   isTopLevelRule,
 } from "../lib/selectors"
 
@@ -25,39 +25,39 @@ export const requireRootClassMessages = ruleMessages(requireRootClassRuleName, {
     `Name the top-level wrapper class ".root" instead of ".${className}".`,
 })
 
-const ruleFunction: Rule = (primary) => {
-  return (root, result) => {
-    const isValid = validateOptions(result, requireRootClassRuleName, {
-      actual: primary,
-      possible: [true],
-    })
-    if (!isValid) return
+const ruleFunction: Rule = (primary) => (root, result) => {
+  const isValid = validateOptions(result, requireRootClassRuleName, {
+    actual: primary,
+    possible: [true],
+  })
+  if (!isValid) return
 
-    const filePath = root.source?.input.file
-    if (!isCssModuleFile(filePath)) return
+  const filePath = root.source?.input.file
+  if (!isScopedStyleFile(filePath)) return
 
-    const topLevelClasses = new Map<string, PostcssRule>()
+  const topLevelClasses = new Map<string, PostcssRule>()
 
-    root.walkRules((ruleNode) => {
-      if (!isTopLevelRule(ruleNode)) return
-      const tokens = extractClassTokens(ruleNode.selector)
-      for (const token of tokens) {
-        if (token.isInsideGlobal) continue
-        if (!topLevelClasses.has(token.name)) {
-          topLevelClasses.set(token.name, ruleNode)
-        }
+  root.walkRules((ruleNode) => {
+    if (!isTopLevelRule(ruleNode)) return
+    const tokens = extractClassTokens(ruleNode.selector)
+    for (const token of tokens) {
+      if (token.isInsideGlobal) continue
+      if (!topLevelClasses.has(token.name)) {
+        topLevelClasses.set(token.name, ruleNode)
       }
-    })
-
-    if (topLevelClasses.size === 0 || topLevelClasses.has("root")) return
-
-    for (const part of PRIMITIVE_PORTAL_PARTS) {
-      if (topLevelClasses.has(part)) return
     }
+  })
 
-    const fileClass = fileBaseNameToCamelCase(filePath)
-    if (fileClass && topLevelClasses.has(fileClass)) {
-      const node = topLevelClasses.get(fileClass)!
+  if (topLevelClasses.size === 0 || topLevelClasses.has("root")) return
+
+  for (const part of PRIMITIVE_PORTAL_PARTS) {
+    if (topLevelClasses.has(part)) return
+  }
+
+  const fileClass = fileBaseNameToCamelCase(filePath)
+  if (fileClass) {
+    const node = topLevelClasses.get(fileClass)
+    if (node) {
       report({
         result,
         ruleName: requireRootClassRuleName,
@@ -67,19 +67,19 @@ const ruleFunction: Rule = (primary) => {
       })
       return
     }
+  }
 
-    for (const synonym of GENERIC_ROOT_SYNONYMS) {
-      if (topLevelClasses.has(synonym)) {
-        const node = topLevelClasses.get(synonym)!
-        report({
-          result,
-          ruleName: requireRootClassRuleName,
-          message: requireRootClassMessages.useRoot(synonym),
-          node,
-          word: `.${synonym}`,
-        })
-        return
-      }
+  for (const synonym of GENERIC_ROOT_SYNONYMS) {
+    const node = topLevelClasses.get(synonym)
+    if (node) {
+      report({
+        result,
+        ruleName: requireRootClassRuleName,
+        message: requireRootClassMessages.useRoot(synonym),
+        node,
+        word: `.${synonym}`,
+      })
+      return
     }
   }
 }

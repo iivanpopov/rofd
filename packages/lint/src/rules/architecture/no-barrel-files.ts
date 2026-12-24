@@ -10,6 +10,7 @@ import {
 
 export const noBarrelFilesRule = defineRule({
   meta: {
+    schema: [{ enum: ["tanstack"] }],
     type: "problem",
     docs: {
       description: "Disallow layer-level, slice-level and internal (_) barrel index files.",
@@ -25,17 +26,23 @@ export const noBarrelFilesRule = defineRule({
     return {
       Program(node) {
         const parsed = parseRofdPath(context.filename)
-        if (!parsed || !parsed.layer) return
+        if (!parsed?.layer) return
         if (parsed.layer === "gen" || parsed.layer === "test" || parsed.layer === "assets") return
 
         const segments = parsed.segments
         if (segments.length === 0) return
 
-        const fileName = segments[segments.length - 1]
-        if (!isIndexFileName(fileName)) return
+        const fileName = segments.at(-1)
+        if (!fileName || !isIndexFileName(fileName)) return
 
         if (segments.length === 1) {
-          if (parsed.layer === "app" && /\.[jt]sx$/.test(fileName)) return
+          if (
+            context.options[0] === "tanstack" &&
+            parsed.layer === "routes" &&
+            /\.[jt]sx$/.test(fileName)
+          ) {
+            return
+          }
           context.report({
             node,
             messageId: "forbiddenLayerBarrel",
@@ -44,7 +51,8 @@ export const noBarrelFilesRule = defineRule({
           return
         }
 
-        const parentDir = segments[segments.length - 2]
+        const parentDir = segments.at(-2)
+        if (!parentDir) return
 
         if (parentDir === "_") {
           context.report({

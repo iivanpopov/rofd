@@ -1,7 +1,12 @@
 import type { Rule } from "stylelint"
 import stylelint from "stylelint"
 
-import { extractClassTokens, isCssModuleFile } from "../lib/selectors"
+import {
+  extractClassTokens,
+  isInsideGlobalBlock,
+  isScopedStyleFile,
+  isCssModuleFile,
+} from "../lib/selectors"
 
 const {
   createPlugin,
@@ -43,15 +48,13 @@ interface CanonicalClassNamesSecondaryOptions {
 export const canonicalClassNamesRuleName = "rofd/canonical-class-names"
 
 export const canonicalClassNamesMessages = ruleMessages(canonicalClassNamesRuleName, {
+  invalidCase: (name: string) => `Use camelCase for the local class ".${name}".`,
   rejected: (className: string, canonical: string) =>
     `Prefer canonical class "${canonical}" instead of ".${className}".`,
 })
 
-const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> = (
-  primary,
-  secondaryOptions,
-) => {
-  return (root, result) => {
+const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> =
+  (primary, secondaryOptions) => (root, result) => {
     const isValid = validateOptions(
       result,
       canonicalClassNamesRuleName,
@@ -67,15 +70,27 @@ const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> = (
     )
     if (!isValid) return
 
-    const onlyCssModules = secondaryOptions?.onlyCssModules ?? true
-    if (onlyCssModules && !isCssModuleFile(root.source?.input.file)) return
+    const file = root.source?.input.file
+    if (secondaryOptions?.onlyCssModules === true && !isCssModuleFile(file)) return
+    if (secondaryOptions?.onlyCssModules === undefined && !isScopedStyleFile(file)) return
 
-    const ignored = new Set(secondaryOptions?.ignoreClasses ?? [])
+    const ignored = new Set(secondaryOptions?.ignoreClasses)
 
     root.walkRules((ruleNode) => {
+      if (isInsideGlobalBlock(ruleNode)) return
       const classes = extractClassTokens(ruleNode.selector)
       for (const token of classes) {
         if (token.isInsideGlobal || ignored.has(token.name)) continue
+        if (file?.endsWith(".svelte") && !/^[a-z][a-zA-Z0-9]*$/.test(token.name)) {
+          report({
+            result,
+            ruleName: canonicalClassNamesRuleName,
+            message: canonicalClassNamesMessages.invalidCase(token.name),
+            node: ruleNode,
+            word: `.${token.name}`,
+          })
+          continue
+        }
         const canonical = CANONICAL_REPLACEMENTS[token.name]
         if (!canonical) continue
 
@@ -89,7 +104,6 @@ const ruleFunction: Rule<boolean, CanonicalClassNamesSecondaryOptions> = (
       }
     })
   }
-}
 
 ruleFunction.ruleName = canonicalClassNamesRuleName
 ruleFunction.messages = canonicalClassNamesMessages

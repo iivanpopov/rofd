@@ -1,35 +1,40 @@
 import { createRuleTester } from "../../lib/rule-tester"
 import { oneComponentPerFileRule } from "./one-component-per-file"
 
-const ruleTester = createRuleTester()
-
-ruleTester.run("one-component-per-file", oneComponentPerFileRule, {
+createRuleTester().run("one-component-per-file", oneComponentPerFileRule, {
   valid: [
-    `
-      export const Button = () => <button />
-    `,
-    `
-      const ProductCardRoot = () => <article />
-      const ProductCardTitle = () => <h2 />
+    {
+      name: "Should allow a single exported component",
+      code: "export const Button = () => <button />",
+    },
+    {
+      name: "Should allow a single exported compound component namespace",
+      code: `
+        const ProductCardRoot = () => <article />
+        const ProductCardTitle = () => <h2 />
 
-      export const ProductCard = {
-        Root: ProductCardRoot,
-        Title: ProductCardTitle,
-      }
-    `,
-    `
-      const RootNotFound = () => <div>Not found</div>
-      const RootLayout = () => <main />
+        export const ProductCard = {
+          Root: ProductCardRoot,
+          Title: ProductCardTitle,
+        }
+      `,
+    },
+    {
+      name: "Should allow unexported route components passed to createRootRoute",
+      code: `
+        const RootNotFound = () => <div>Not found</div>
+        const RootLayout = () => <main />
 
-      export const Route = createRootRoute({
-        component: RootLayout,
-        notFoundComponent: RootNotFound,
-      })
-    `,
+        export const Route = createRootRoute({
+          component: RootLayout,
+          notFoundComponent: RootNotFound,
+        })
+      `,
+    },
   ],
   invalid: [
     {
-      name: "two exported components in one file",
+      name: "Should reject two exported components in one file",
       code: `
         export const Card = () => <div />
         export const CardBadge = () => <span />
@@ -37,7 +42,7 @@ ruleTester.run("one-component-per-file", oneComponentPerFileRule, {
       errors: [{ messageId: "multipleExportedComponents" }],
     },
     {
-      name: "two components exported via named export list",
+      name: "Should reject two components exported via named export list",
       code: `
         const Header = () => <header />
         const Footer = () => <footer />

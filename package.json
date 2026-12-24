@@ -16,6 +16,7 @@
   "devDependencies": {
     "@iivanpopov/lefthook": "^0.1.0",
     "@iivanpopov/oxfmt": "^0.1.0",
+    "@iivanpopov/oxlint": "^0.1.2",
     "@rofd/lint": "workspace:*",
     "@rofd/stylelint": "workspace:*",
     "@types/node": "^26.6.12",

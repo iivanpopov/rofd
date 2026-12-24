@@ -16,7 +16,7 @@ import {
 } from "./ast"
 import { parseTestAst } from "./rule-tester"
 
-it("walkAst visits nodes in depth-first order and respects false return to prune subtrees", () => {
+it("Should visit nodes depth-first and prune subtrees when enter returns false", () => {
   const program = parseTestAst(`
     const outer = 1
     const fn = () => {
@@ -37,7 +37,7 @@ it("walkAst visits nodes in depth-first order and respects false return to prune
   expect(visitedTypes).not.toContain("ReturnStatement")
 })
 
-it("findNodes finds matching nodes and skips subtrees when configured", () => {
+it("Should find matching nodes and skip configured subtrees", () => {
   const program = parseTestAst(`
     const Comp = () => {
       const helper = () => <span>nested</span>
@@ -46,7 +46,7 @@ it("findNodes finds matching nodes and skips subtrees when configured", () => {
   `)
 
   const allJsx = findNodes(program, (node): node is ESTree.JSXElement => node.type === "JSXElement")
-  expect(allJsx.length).toBe(2)
+  expect(allJsx).toHaveLength(2)
 
   const compDeclarator = findNodes(
     program,
@@ -58,16 +58,16 @@ it("findNodes finds matching nodes and skips subtrees when configured", () => {
     (node): node is ESTree.ReturnStatement => node.type === "ReturnStatement",
     { skipSubtree: (node) => isFunctionNode(node) },
   )
-  expect(directReturnStatements.length).toBe(1)
+  expect(directReturnStatements).toHaveLength(1)
 })
 
-it("hasNode short-circuits once a matching node is found", () => {
+it("Should detect presence of matching nodes", () => {
   const program = parseTestAst(`const x = 1; const y = <div />`)
   expect(hasNode(program, (node) => node.type === "JSXElement")).toBe(true)
   expect(hasNode(program, (node) => node.type === "ClassDeclaration")).toBe(false)
 })
 
-it("unwrapExpression strips TypeScript assertions and chain expressions", () => {
+it("Should unwrap TypeScript assertions and satisfies expressions", () => {
   const program = parseTestAst(`const x = (foo as unknown as string)! satisfies string`)
   const declarator = findNodes(
     program,
@@ -79,17 +79,22 @@ it("unwrapExpression strips TypeScript assertions and chain expressions", () => 
   expect((unwrapped as Extract<ESTree.Node, { type: "Identifier" }>).name).toBe("foo")
 })
 
-it("getStaticKeyName extracts identifier, string literal, and static template literal names", () => {
+it("Should extract static key names from identifiers, strings, and static template literals", () => {
   const program = parseTestAst(`const obj = { a: 1, 'b-c': 2, [\`d\`]: 3, [dyn]: 4 }`)
   const properties = findNodes(
     program,
     (node): node is ESTree.ObjectProperty => node.type === "Property",
   )
 
-  expect(properties.map((prop) => getStaticKeyName(prop.key))).toEqual(["a", "b-c", "d", "dyn"])
+  expect(properties.map((prop) => getStaticKeyName(prop.key))).toStrictEqual([
+    "a",
+    "b-c",
+    "d",
+    "dyn",
+  ])
 })
 
-it("getMemberPath resolves member and JSX member chains", () => {
+it("Should resolve member and JSX member expression chains", () => {
   const program = parseTestAst(`
     const a = foo.bar.baz
     const el = <ToastPrimitive.Provider />
@@ -104,11 +109,11 @@ it("getMemberPath resolves member and JSX member chains", () => {
     (node): node is ESTree.JSXMemberExpression => node.type === "JSXMemberExpression",
   )[0]
 
-  expect(getMemberPath(member)).toEqual(["foo", "bar", "baz"])
-  expect(getMemberPath(jsxMember)).toEqual(["ToastPrimitive", "Provider"])
+  expect(getMemberPath(member)).toStrictEqual(["foo", "bar", "baz"])
+  expect(getMemberPath(jsxMember)).toStrictEqual(["ToastPrimitive", "Provider"])
 })
 
-it("collectReferencedIdentifiers collects runtime references and ignores member keys and type annotations", () => {
+it("Should collect runtime identifier references without member keys or type annotations", () => {
   const program = parseTestAst(`
     const value: SomeType = foo.bar + baz({ key: qux })
   `)
@@ -126,7 +131,7 @@ it("collectReferencedIdentifiers collects runtime references and ignores member 
   expect(refs.has("SomeType")).toBe(false)
 })
 
-it("collectBoundIdentifiers extracts bindings from destructuring patterns with defaults", () => {
+it("Should collect bound identifiers from destructuring patterns with defaults", () => {
   const program = parseTestAst(`
     const { a, b: renamed, c = defaultVal, nested: [first, ...rest] } = source
   `)
@@ -135,10 +140,16 @@ it("collectBoundIdentifiers extracts bindings from destructuring patterns with d
     (node): node is ESTree.VariableDeclarator => node.type === "VariableDeclarator",
   )[0]
 
-  expect(collectBoundIdentifiers(declarator.id)).toEqual(["a", "renamed", "c", "first", "rest"])
+  expect(collectBoundIdentifiers(declarator.id)).toStrictEqual([
+    "a",
+    "renamed",
+    "c",
+    "first",
+    "rest",
+  ])
 })
 
-it("isTopLevel and getEnclosingFunction distinguish module-level and nested nodes", () => {
+it("Should distinguish module-level declarations from nodes inside functions", () => {
   const program = parseTestAst(`
     export const top = 1
     const fn = () => {

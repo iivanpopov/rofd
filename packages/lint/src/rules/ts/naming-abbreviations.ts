@@ -2,7 +2,7 @@ import { defineRule } from "vite-plus/lint/plugins"
 
 const SCREAMING_SNAKE_CASE = /^[A-Z0-9_]+$/
 
-const BRAND_NORMALIZATIONS: [RegExp, string][] = [
+const BRAND_NORMALIZATIONS: Array<[RegExp, string]> = [
   [/OAuth/g, "Oauth"],
   [/GraphQL/g, "Graphql"],
   [/WebSocket/g, "Websocket"],

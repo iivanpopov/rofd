@@ -1,49 +1,24 @@
-# Routing, Data Loading, Overlays, and Mutations
+# TanStack Router and Query
 
-Reference for TanStack Router, loading boundaries, app-wide overlays, and TanStack Query mutations in `rofd-react`.
+## TanStack Router
 
-## URL as Cross-Section Bus
+Set `routeFileIgnorePattern: "^_$"` so private directories stay outside route discovery. Nested route sections and their hooks use `getRouteApi(routeId)` to access typed route state without importing a route file. Pass domain inputs into modules.
 
-- Read and write route state from nested sections and hooks with `getRouteApi('<routeId>')` (`useSearch`, `useParams`, `useNavigate`, `useLoaderData`, `useRouteContext`) without importing `route.tsx`/`index.tsx` or prop-drilling from the page.
-- Store shareable UI state (filters, search query, active tab, pagination) in URL search params instead of duplicating it in a client store.
-- Guard search schemas with fallback/catch defaults (`v.fallback` / `.catch`) so malformed URLs degrade safely, and strip defaults with `search: { middlewares: [stripSearchParams(DEFAULT_SEARCH)] }`.
-- Validate and parse dynamic path params at the route boundary via `params: { parse, stringify }` (or a `createRouteParams(schema)` helper in `common/lib/` that throws `notFound()` on invalid input) so `useParams()` and `<Link params>` stay typed without manual conversions.
+Keep shareable filters, tabs and pagination in search parameters. Supply schema fallbacks for malformed values and strip defaults with `stripSearchParams`. Parse and stringify dynamic path parameters at the route boundary so links and readers agree on their types.
 
-## Loading Strategy: `loader + pendingComponent` vs Per-Section `<Suspense>`
+- When auth or primary data gates entry, use `beforeLoad` or `loader` with `pendingComponent`. Handle `redirect` and `notFound` at that boundary.
+- For independent sections backed by Query, render the shell immediately and give each section a Suspense boundary and `useSuspenseQuery`. Use the same options for any loader prefetch.
 
-- **`beforeLoad` / `loader` + `pendingComponent`:** use when primary data gates the route or drives `throw notFound()` / auth `throw redirect(...)` (detail pages `$slug`/`$id`, auth guards via `queryClient.query({ ...options, staleTime: 'static' })`).
-- **Per-section `<Suspense>` + `useSuspenseQuery`:** use for pages composed of independent sections (dashboards, profiles, feeds) so the shell renders immediately, each section streams under its own `<Suspense fallback={<SectionSkeleton />}>`, and query data is guaranteed defined inside the section. Optionally trigger non-blocking `void queryClient.query(options).catch(() => {})` in `loader` to start requests early without blocking render.
+## TanStack Query
 
-## Global Overlays (`app/_/components/overlays/`)
+For a manual browser client using `ofetch`, initialize auth in `src/main.tsx`. Set a timeout and disable transport retries when Query owns retries. Let HTTP failures reject.
 
-- Keep the overlay host responsible for composition, focus, visibility and cleanup. Pass callbacks such as `onSaved` to domain forms. An existing `app/_/modules/products` can own product validation, mutations and cache updates. If a form serves one branch and has no existing domain owner, keep it local to that branch.
-- Manage global modals, confirmations, and drawers via a typed discriminated-union store (`{ active, isOpen }` with `open`, `close`, `clear`) rendered once by `<Overlays />` in `app/__root.tsx`.
-- Keep the active overlay mounted while `isOpen` flips to `false` on `close()`, then call `clear()` from `onOpenChangeComplete` once `!isNextOpen` so exit animations complete before unmount and state resets automatically (see [`COMPONENTS.md`](COMPONENTS.md)); key overlays by target entity so switching directly between entities remounts cleanly.
-- Keep drawers tied strictly to a single page local under that page's `./_/components/`.
+Keep GET key and option builders beside manual endpoints. For `getProductById`, expose `productByIdQueryKey` and `productByIdQueryOptions`. Derive keys from path and query parameters, allowing prefix invalidation. For generated clients, use their existing keys and options.
 
-## Query Options & Data Hooks
+Choose options for the exact endpoint being read, including separate list, search and category endpoints. Apply `enabled`, `staleTime` and `select` at the consumer. Extract a hook only for added behavior such as auth gating or shared cache coordination.
 
-- Co-locate `queryKey` and `queryOptions` helpers beside GET functions in `src/api/` (sharing `{ path, query, options }`; compose local TanStack Query options like `enabled`, `staleTime`, or `select` via object spread at the call site) without wrapper `use*Query`, `use*SuspenseQuery`, or `use*Mutation` hooks inside `src/api/`.
-- When a catalog switches between list, search and category endpoints, choose the matching endpoint's query options. Use the same endpoint key factories for invalidation. With codegen, consume the generated options and keys.
-- Consume `queryOptions` directly in `useSuspenseQuery`, `useQuery`, `queryClient.query`, and `queryClient.invalidateQueries`; pass raw mutation functions directly to `useMutation({ mutationFn })`.
-- Extract a `use*` hook when it adds behavior such as auth gating, derived selectors or shared cache coordination. Keep shared route hooks in the lowest common ancestor’s `_/hooks/`, including pathless layouts and route groups. A hook owned by a module stays inside that module. Expose it through the module index only if callers need it.
+## Mutations
 
-## Mutations & Error Handling
+Pass the request function to `useMutation`. In the submit handler, await `toResult(mutation.mutateAsync(...))` from `#common/lib/result`. Handle failure and return before updating caches, navigating or closing the dialog.
 
-- Trigger mutations inside async `handleX` handlers with `await toResult(mutation.mutateAsync(...))` from `#common/lib/result`:
-
-```ts
-const handleSubmit = form.handleSubmit(async (values) => {
-  const result = await toResult(updateProfileMutation.mutateAsync({ body: values }))
-  if (!result.ok) {
-    showError(result.error)
-    return
-  }
-
-  await invalidateProfileQueries(queryClient)
-  onClose()
-})
-```
-
-- Run post-request work (cache invalidation, navigation, modal close, local error feedback) linearly after the `!result.ok` guard rather than splitting flow across `onSuccess`/`onError` callbacks.
-- Keep global error reactions (401 logout, telemetry, fallback notifications) centralized in `MutationCache.onError` / `QueryCache.onError` (`app/_/lib/query.ts`). Reserve mutation callbacks for centralized cache handlers and optimistic `onMutate` updates; use `Promise.allSettled` for parallel batches.
+Keep success work in that handler. Reserve mutation callbacks for optimistic updates and shared cache policy. Handle global failures such as session expiry in `MutationCache.onError` and `QueryCache.onError` in `src/routes/_/lib/query.ts`. Use `Promise.allSettled` when independent writes can partially succeed.

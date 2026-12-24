@@ -9,7 +9,6 @@ export default defineConfig({
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
-      routesDirectory: "./src/app",
       routeFileIgnorePattern: "^_$",
       generatedRouteTree: "./gen/route-tree.gen.ts",
       tmpDir: "./gen/.tanstack/tmp",
