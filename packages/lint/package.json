@@ -12,6 +12,10 @@
     "typescript",
     "vite-plus"
   ],
+  "homepage": "https://github.com/iivanpopov/rofd/tree/main/packages/lint#readme",
+  "bugs": {
+    "url": "https://github.com/iivanpopov/rofd/issues"
+  },
   "license": "ISC",
   "author": "Ivan Popov <iivanpopov@proton.me>",
   "repository": {
