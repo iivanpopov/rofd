@@ -11,9 +11,13 @@
     "check": "vp check && pnpm lint:css",
     "test": "pnpm --filter @rofd/lint test && pnpm --filter @rofd/stylelint test && pnpm --filter '@rofd/example-*' --if-present test",
     "build:packages": "pnpm --filter @rofd/lint build && pnpm --filter @rofd/stylelint build",
-    "prepare": "lefthook install --reset-hooks-path"
+    "prepare": "lefthook install --reset-hooks-path",
+    "changeset": "changeset",
+    "release": "pnpm build:packages && changeset publish"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@iivanpopov/lefthook": "^0.1.0",
     "@iivanpopov/oxfmt": "^0.1.0",
     "@iivanpopov/oxlint": "^0.1.2",
