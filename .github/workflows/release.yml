@@ -36,7 +36,7 @@ jobs:
           require-lockfile: true
 
       - name: Verify checks and tests
-        run: pnpm check && pnpm test
+        run: pnpm build:packages && pnpm check && pnpm test
 
       - name: Create Release PR or Publish
         uses: changesets/action@v2
