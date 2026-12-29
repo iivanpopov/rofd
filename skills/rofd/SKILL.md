@@ -7,10 +7,11 @@ description: ROFD placement and dependency rules. Use to find a shared owner, de
 
 ## Find the owner
 
-1. Identify the current consumers. Check their ancestor slices, existing domain modules and `src/common/` for an owner before adding a new unit.
-2. Keep a private implementation with its consumer. When a component needs its own files, give it a directory with an `index.ts` and put private children in its `components/`.
-3. For route-owned code, find the lowest common ancestor (LCA) in the physical `src/routes/` tree, including pathless layouts and groups. Place the shared unit in `<lca>/_/<slice>/`. For example, `shop/catalog` and `shop/favorites` share `src/routes/shop/_/`. Use `#routes/*` for cross-module imports.
-4. Put portable code in `src/common/<slice>/` only if another product could use it unchanged. A money formatter accepts currency and locale. The product chooses them.
+1. Identify the real consumers. Check the nearest component or module, ancestor slices, and `src/common/` for an owner before adding a new unit.
+2. Keep a private implementation with the narrowest owner that covers all consumers. A component can own its own requests, mutations, state, nested components, and `index.ts` without becoming a module.
+3. Group related domain pieces into a module (`<lca>/_/modules/<name>/`) when independent consumers share a public contract that hides details or keeps operations consistent—not because of file count, nesting depth, or a lint error.
+4. For route-owned code shared across routes, find the lowest common ancestor (LCA) in the physical `src/routes/` tree, including pathless layouts and groups. Place the shared unit in `<lca>/_/<slice>/`. Use layer aliases across layers and `#routes/_/*` when reaching root `src/routes/_/` from a branch.
+5. Put portable code in `src/common/<slice>/` only if another product could use it unchanged. Never move product code to `common` just to satisfy the linter. A money formatter accepts currency and locale. The product chooses them.
 
 A container without an index uses `_/` for private code shared by its children. A unit with its own `index.ts` holds private slices directly. Files directly under `src/` can also use their project's `src/routes/_/`.
 

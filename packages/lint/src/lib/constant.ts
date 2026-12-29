@@ -9,10 +9,7 @@ export const CONSTANT_NAME = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/
 
 export const getConstantSource = (filename: string, kit = false): ParsedRofdPath | null => {
   const parsed = parseRofdPath(filename)
-  if (
-    !parsed ||
-    (parsed.layer !== "routes" && parsed.layer !== "common" && parsed.layer !== "modules")
-  ) {
+  if (!parsed || (parsed.layer !== "routes" && parsed.layer !== "common")) {
     return null
   }
   if (/\.(?:test|spec|browser|gen|d)\.[cm]?[jt]sx?$/.test(filename)) return null

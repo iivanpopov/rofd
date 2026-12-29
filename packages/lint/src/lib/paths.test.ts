@@ -4,6 +4,7 @@ import {
   countParentHops,
   findDeepSliceEntityTarget,
   getInternalOwners,
+  getModuleRoot,
   getNearestSliceContainer,
   getRouteOwner,
   isPathInsidePrefix,
@@ -49,9 +50,10 @@ it("Should identify layers, gen, test, and files directly under src", () => {
 })
 
 it("Should keep routes named after reserved directories inside the routes layer", () => {
-  ;["test", "gen", "src", "src/routes"].forEach((route) => {
+  ;["test", "gen", "src", "src/routes", "modules"].forEach((route) => {
     const importer = `/work/test/site/src/routes/${route}/index.tsx`
-    expect(parseRofdPath(importer)).toStrictEqual({
+    const parsed = parseRofdPath(importer)
+    expect(parsed).toStrictEqual({
       projectRoot: "/work/test/site",
       relativePath: `src/routes/${route}/index.tsx`,
       layer: "routes",
@@ -59,6 +61,7 @@ it("Should keep routes named after reserved directories inside the routes layer"
       segments: [...route.split("/"), "index.tsx"],
       isSrcRootFile: false,
     })
+    expect(getModuleRoot(parsed!)).toBeNull()
     expect(resolveImportPath(importer, "#routes/test/_/lib/query").parsed?.layer).toBe("routes")
   })
 })
@@ -137,14 +140,37 @@ it("Should parse root modules, nested submodules, and deep module imports", () =
   })
 })
 
-it("Should keep modules routes distinct from the modules slice", () => {
-  expect(parseRofdPath("/repo/src/routes/modules/index.tsx")?.layer).toBe("routes")
+it("Should keep modules routes distinct from route-owned modules", () => {
+  const route = parseRofdPath("/repo/src/routes/modules/index.tsx")!
+  expect(route.layer).toBe("routes")
+  expect(getModuleRoot(route)).toBeNull()
+
   const local = parseRofdPath("/repo/src/routes/(shop)/checkout/_/modules/cart/lib/items.ts")!
+  expect(local.layer).toBe("routes")
   expect(parseModuleReference(local)?.modulePath).toBe("(shop)/checkout/_/modules/cart")
   expect(getInternalOwners(local)).toStrictEqual(["src/routes/(shop)/checkout"])
   expect(getNearestSliceContainer(local)?.containerPath).toBe(
     "src/routes/(shop)/checkout/_/modules/cart",
   )
+
+  const winPath = parseRofdPath("C:\\repo\\src\\routes\\modules\\_\\modules\\cart\\index.ts")!
+  expect(winPath.layer).toBe("routes")
+  expect(getModuleRoot(winPath)).toStrictEqual({
+    moduleDir: "src/routes/modules/_/modules/cart",
+    modulePath: "modules/_/modules/cart",
+    moduleName: "cart",
+    moduleSegments: ["index.ts"],
+  })
+})
+
+it("Should not treat modules/index.ts as a submodule name", () => {
+  const catalogIndex = parseRofdPath("/repo/src/routes/_/modules/cart/modules/index.ts")!
+  expect(parseModuleReference(catalogIndex)).toStrictEqual({
+    modulePath: "_/modules/cart",
+    submodulePath: [],
+    innerSegments: ["modules", "index.ts"],
+    isIndexEntry: false,
+  })
 })
 
 it("Should remove compound and simple file extensions", () => {

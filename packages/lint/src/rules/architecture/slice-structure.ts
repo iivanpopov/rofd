@@ -4,27 +4,13 @@ import path from "node:path"
 import { defineRule } from "vite-plus/lint/plugins"
 
 import {
+  getModuleRoot,
   getSliceContainers,
   STANDARD_SLICES,
   isIndexFileName,
   inspectModule,
   parseRofdPath,
-  stripFileExtensions,
 } from "../../lib/paths"
-import { kitSourceBasename } from "../../lib/sveltekit"
-
-const FORBIDDEN_DUMP_BASENAMES = new Set([
-  "utils",
-  "helpers",
-  "misc",
-  "common",
-  "shared",
-  "types",
-  "constants",
-  "enum",
-  "enums",
-  "schemas",
-])
 
 const inspectEntityDirOnDisk = (
   dirPath: string,
@@ -52,19 +38,15 @@ export const sliceStructureRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Validate route modules and fractal slices (components, hooks, lib, constants), disallow dump filenames, bare grouping folders, and unnecessary single-file folders.",
+        "Validate route modules and fractal slices (components, hooks, lib, constants), disallow bare grouping folders, and unnecessary single-file folders.",
     },
     messages: {
-      legacyModulesDirectory:
-        "Move 'src/modules/' entries to the nearest shared route's '_/modules/' and use the route alias.",
       missingModuleIndex:
         "Module '{{module}}' needs a root index.ts or a public entry directory with its own index.ts.",
       invalidTransitEntry:
         "Directory '{{entry}}' in family '{{module}}' must be a public entry with its own index.ts. Put shared internals under _/.",
       invalidSliceName:
         "Invalid slice directory '{{slice}}' inside '{{container}}'. Use components, lib, constants{{extra}}.",
-      forbiddenDumpFilename:
-        "Dump filename '{{file}}' is forbidden inside '{{slice}}/'. Name files by a concrete narrow topic.",
       missingEntityIndex:
         "Directory '{{dir}}' inside '{{slice}}/' must define an index.ts public entry point (bare grouping folders are forbidden).",
       unnecessaryEntityFolder:
@@ -78,16 +60,13 @@ export const sliceStructureRule = defineRule({
         if (!parsed) return
         if (parsed.layer === "gen" || parsed.layer === "test" || parsed.layer === "api") return
 
-        if (parsed.relativePath.startsWith("src/modules/")) {
-          context.report({ node, messageId: "legacyModulesDirectory" })
-          return
-        }
-
         const layout = inspectModule(parsed)
-        const [module, entry] = parsed.segments
+        const root = getModuleRoot(parsed)
+        const module = root?.moduleName
+        const entry = root?.moduleSegments[0]
         if (
           (layout?.kind === "missing" && entry) ||
-          (parsed.layer === "modules" && module && !entry && !isIndexFileName(module))
+          (root && !entry && !isIndexFileName(root.moduleName))
         ) {
           context.report({ node, messageId: "missingModuleIndex", data: { module } })
           return
@@ -125,25 +104,6 @@ export const sliceStructureRule = defineRule({
 
           const fileName = restSegments.at(-1)
           if (!fileName) return
-          const kitName =
-            context.options[0] === "sveltekit" ? kitSourceBasename(fileName) : undefined
-          const baseName = kitName ?? stripFileExtensions(fileName)
-
-          if (
-            restSegments.length <= 2 &&
-            (sliceSegment === "lib" || sliceSegment === "constants") &&
-            FORBIDDEN_DUMP_BASENAMES.has(baseName)
-          ) {
-            context.report({
-              node,
-              messageId: "forbiddenDumpFilename",
-              data: {
-                file: fileName,
-                slice: sliceSegment,
-              },
-            })
-            return
-          }
 
           if (
             STANDARD_SLICES.has(sliceSegment) &&

@@ -43,6 +43,16 @@ createRuleTester().run("internal-visibility", internalVisibilityRule, {
       filename: "/repo/src/hooks.client.ts",
       code: "import '#routes/_/constants/session.ts'",
     },
+    {
+      name: "Should allow branch-local module to access same owner and ancestor _/",
+      filename:
+        "/repo/src/routes/(protected)/$workspaceId/_/modules/policy/components/policy-form.tsx",
+      code: `
+        import { TreeRow } from '../../../components/tree-row'
+        import { lifted } from '../../../../../_/lib/lifted'
+        import { overlays } from '#routes/_/lib/overlays'
+      `,
+    },
   ],
   invalid: [
     {
@@ -133,6 +143,22 @@ createRuleTester().run("internal-visibility", internalVisibilityRule, {
       name: "Should reject SvelteKit route importing sibling branch _/",
       filename: "/repo/src/routes/(protected)/devices/[deviceId=integer]/+page.ts",
       code: "import '#routes/auth/_/lib/oauth'",
+      errors: [{ messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "Should reject branch-local module importing child or prefix-colliding branch _/",
+      filename:
+        "/repo/src/routes/(protected)/$workspaceId/_/modules/policy/components/policy-form.tsx",
+      code: `
+        import '#routes/(protected)/$workspaceId/schedules/_/lib/secret'
+        import '#routes/(protected)/$workspaceId-copy/_/lib/copy'
+      `,
+      errors: [{ messageId: "forbiddenInternalImport" }, { messageId: "forbiddenInternalImport" }],
+    },
+    {
+      name: "Should reject module lifted to root accessing former owner branch _/",
+      filename: "/repo/src/routes/_/modules/lifted/lib/read.ts",
+      code: "import '#routes/(protected)/[workspaceId]/_/lib/old-only.ts'",
       errors: [{ messageId: "forbiddenInternalImport" }],
     },
   ],

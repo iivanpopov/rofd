@@ -17,7 +17,6 @@ export const dataAttributeStyleMessages = ruleMessages(dataAttributeStyleRuleNam
     `Data attribute "${name}" must use kebab-case (for example, "data-variant").`,
   noBooleanValue: (raw: string, name: string) =>
     `Boolean data attribute "${raw}" must use presence-only syntax "[${name}]" without "true"/"false".`,
-  legacyUiSize: () => 'Use "data-size" instead of legacy "data-ui-size".',
 })
 
 const ruleFunction: Rule = (primary) => (root, result) => {
@@ -35,17 +34,6 @@ const ruleFunction: Rule = (primary) => (root, result) => {
     for (const attr of attributes) {
       if (svelte && attr.isInsideGlobal) continue
       if (!attr.name.toLowerCase().startsWith("data-")) continue
-
-      if (attr.name === "data-ui-size") {
-        report({
-          result,
-          ruleName: dataAttributeStyleRuleName,
-          message: dataAttributeStyleMessages.legacyUiSize(),
-          node: ruleNode,
-          word: attr.name,
-        })
-        continue
-      }
 
       if (!KEBAB_DATA_ATTR.test(attr.name)) {
         report({

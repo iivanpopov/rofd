@@ -61,7 +61,7 @@ export default {
 
 | Rule                         | Check                                                                                                                         |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `rofd/data-attribute-style`  | Requires `kebab-case` `data-*` names, presence-only booleans, and `data-size` instead of `data-ui-size`.                      |
+| `rofd/data-attribute-style`  | Requires `kebab-case` `data-*` names and presence-only booleans.                                                              |
 | `rofd/no-modifier-classes`   | Disallows state, size, variant, tone, orientation, and side modifier classes in scoped styles.                                |
 | `rofd/canonical-class-names` | Replaces common synonym classes (`.page`, `.hint`, `.row`, `.buttons`, `.feedback`, `.actionIcon`) with canonical role names. |
 | `rofd/no-global-selector`    | Disallows `:global` in CSS Modules.                                                                                           |

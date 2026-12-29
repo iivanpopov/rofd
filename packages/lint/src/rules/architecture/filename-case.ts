@@ -64,9 +64,7 @@ export const filenameCaseRule = defineRule({
         if (!parsed) return
         if (parsed.layer === "gen" || parsed.layer === "test") return
 
-        const segments =
-          parsed.layer === "modules" ? parsed.relativePath.split("/").slice(2) : parsed.segments
-        const layer = parsed.layer === "modules" ? "routes" : parsed.layer
+        const { segments, layer } = parsed
         let isInsideInternal = false
         for (let i = 0; i < segments.length; i += 1) {
           const segment = segments[i]

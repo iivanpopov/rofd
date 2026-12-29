@@ -94,6 +94,11 @@ createRuleTester().run("slice-structure", sliceStructureRule, {
       code: "export const getProducts = () => null",
     },
     {
+      name: "Should allow module without UI when it has a public index",
+      filename: source("routes/_/modules/auth/index.ts"),
+      code: "export { login } from './lib/login'",
+    },
+    {
       name: "Should allow three levels of nested components with hooks/ in react mode",
       options: ["react"],
       filename:
@@ -102,12 +107,6 @@ createRuleTester().run("slice-structure", sliceStructureRule, {
     },
   ],
   invalid: [
-    {
-      name: "Should reject legacy top-level src/modules/ directory",
-      filename: "/repo/src/modules/cart/index.ts",
-      code: "export {}",
-      errors: [{ messageId: "legacyModulesDirectory" }],
-    },
     {
       name: "Should reject single-file module without index.ts folder",
       filename: "/repo/src/routes/shop/_/modules/cart.ts",
@@ -173,24 +172,6 @@ createRuleTester().run("slice-structure", sliceStructureRule, {
       errors: [{ messageId: "invalidSliceName" }],
     },
     {
-      name: "Should reject utils.ts dump filename inside lib/",
-      filename: "/repo/src/common/lib/utils.ts",
-      code: "export const noop = () => {}",
-      errors: [{ messageId: "forbiddenDumpFilename" }],
-    },
-    {
-      name: "Should reject constants.ts dump filename inside constants/",
-      filename: "/repo/src/routes/(catalog)/_/constants/constants.ts",
-      code: "export const LIMIT = 10",
-      errors: [{ messageId: "forbiddenDumpFilename" }],
-    },
-    {
-      name: "Should reject dump file inside a nested component lib/",
-      filename: "/repo/src/common/components/select/lib/utils.ts",
-      code: "export const options = []",
-      errors: [{ messageId: "forbiddenDumpFilename" }],
-    },
-    {
       name: "Should reject bare grouping folder without index.ts on disk",
       filename: path.join(bareGroupDir, "user-card.tsx"),
       code: "export const UserCard = () => null",
@@ -214,13 +195,6 @@ createRuleTester().run("slice-structure", sliceStructureRule, {
       options: ["sveltekit"],
       code: "export {}",
       errors: [{ messageId: "invalidSliceName" }],
-    },
-    {
-      name: "Should reject utils.svelte.ts dump filename in SvelteKit mode",
-      filename: "/repo/src/routes/_/lib/utils.svelte.ts",
-      options: ["sveltekit"],
-      code: "export {}",
-      errors: [{ messageId: "forbiddenDumpFilename" }],
     },
   ],
 })

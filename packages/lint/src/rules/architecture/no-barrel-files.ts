@@ -1,6 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins"
 
 import {
+  getModuleRoot,
   getNearestSliceContainer,
   isIndexFileName,
   STANDARD_SLICES,
@@ -63,13 +64,32 @@ export const noBarrelFilesRule = defineRule({
           return
         }
 
-        if (parsed.layer === "api") return
-        if (!STANDARD_SLICES.has(parentDir) && parentDir !== "types") return
-        const container = getNearestSliceContainer(parsed, inspectModule(parsed)?.kind === "family")
-        if (container?.restSegments.length === 1) {
+        const moduleRoot = getModuleRoot(parsed)
+        if (
+          moduleRoot &&
+          isIndexFileName(moduleRoot.moduleName) &&
+          moduleRoot.moduleSegments.length === 0
+        ) {
           context.report({
             node,
-            messageId: "forbiddenSliceBarrel",
+            messageId: "forbiddenInternalBarrel",
+            data: { path: parsed.relativePath },
+          })
+          return
+        }
+
+        if (parsed.layer === "api") return
+        if (!STANDARD_SLICES.has(parentDir) && parentDir !== "types" && parentDir !== "modules") {
+          return
+        }
+        const container = getNearestSliceContainer(parsed, inspectModule(parsed)?.kind === "family")
+        if (
+          container?.restSegments.length === 1 &&
+          (parentDir !== "modules" || container.sliceSegment === "modules")
+        ) {
+          context.report({
+            node,
+            messageId: parentDir === "modules" ? "forbiddenInternalBarrel" : "forbiddenSliceBarrel",
             data: { path: parsed.relativePath },
           })
         }

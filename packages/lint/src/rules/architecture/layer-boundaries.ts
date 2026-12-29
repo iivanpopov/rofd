@@ -9,9 +9,8 @@ const ALLOWED_TARGETS: Record<RofdLayer, ReadonlySet<RofdLayer>> = {
   assets: new Set<RofdLayer>(["assets"]),
   gen: new Set<RofdLayer>(["gen"]),
   api: new Set<RofdLayer>(["common", "gen", "api"]),
-  modules: new Set<RofdLayer>(["common", "api", "modules", "assets", "gen"]),
-  routes: new Set<RofdLayer>(["common", "api", "modules", "routes", "assets", "gen"]),
-  test: new Set<RofdLayer>(["common", "api", "modules", "routes", "assets", "gen", "test"]),
+  routes: new Set<RofdLayer>(["common", "api", "routes", "assets", "gen"]),
+  test: new Set<RofdLayer>(["common", "api", "routes", "assets", "gen", "test"]),
 }
 
 export const layerBoundariesRule = defineRule({
@@ -19,12 +18,11 @@ export const layerBoundariesRule = defineRule({
     schema: [{ enum: ["sveltekit"] }],
     type: "problem",
     docs: {
-      description:
-        "Enforce ROFD unidirectional layer import boundaries (common <- api <- modules <- routes).",
+      description: "Enforce ROFD unidirectional layer import boundaries (common <- api <- routes).",
     },
     messages: {
       forbiddenLayerImport:
-        "Layer '{{from}}' cannot import from '{{to}}' ('{{source}}'). Allowed direction: common <- api <- modules <- routes.",
+        "Layer '{{from}}' cannot import from '{{to}}' ('{{source}}'). Allowed direction: common <- api <- routes.",
       forbiddenTestImport: "Application source code cannot import from 'test/' ('{{source}}').",
     },
   },

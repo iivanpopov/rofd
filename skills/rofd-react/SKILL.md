@@ -13,7 +13,7 @@ Use `rofd` for placement, modules, endpoint contracts and object destructuring. 
 - Extract a model hook when one container coordinates a validated form and mutation, queries driven by the URL, or behavior across sections.
 - Keep a form's model in `components/<form>/hooks/use-<form>.ts`. Lift shared behavior to the owner's `hooks/` only when another consumer needs it.
 
-A route model can read route state directly. A module model accepts narrow inputs such as an ID, an entity or a completion callback. Leave visual props, scroll refs and drag interactions with the component.
+Prefer narrow inputs for reusable modules (an ID, an entity, or a completion callback) to keep them easy to test and compose. Modules are part of `routes`, so they can also use TanStack Router APIs and `src/router.tsx` directly when appropriate—just never import a route-defining file. Leave visual props, scroll refs and drag interactions with the component.
 
 Return named objects from custom hooks. Group container results by role (`refs`, `state`, `queries`, `mutations`, `functions`, `features`). Keep individual capabilities flat. Around 120–150 lines, split the model by responsibility. Move pure computations to `lib/`, independent sections to child containers and complex mechanics such as debounced saves to dedicated hooks.
 

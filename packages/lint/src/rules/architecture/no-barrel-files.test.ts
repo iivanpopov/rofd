@@ -47,6 +47,12 @@ createRuleTester().run("no-barrel-files", noBarrelFilesRule, {
       filename: "/repo/src/routes/index.tsx",
       code: "export const Route = {}",
     },
+    {
+      name: "Should allow route named modules to have an index.tsx",
+      filename: "/repo/src/routes/modules/index.tsx",
+      code: "export const Route = {}",
+      options: ["tanstack"],
+    },
   ],
   invalid: [
     {
@@ -62,10 +68,22 @@ createRuleTester().run("no-barrel-files", noBarrelFilesRule, {
       errors: [{ messageId: "forbiddenLayerBarrel" }],
     },
     {
-      name: "Should reject modules/index.ts layer barrel",
+      name: "Should reject root _/modules/index.ts catalog barrel",
       filename: "/repo/src/routes/_/modules/index.ts",
       code: "export * from './auth'",
-      errors: [{ messageId: "forbiddenLayerBarrel" }],
+      errors: [{ messageId: "forbiddenInternalBarrel" }],
+    },
+    {
+      name: "Should reject branch _/modules/index.ts catalog barrel",
+      filename: "/repo/src/routes/shop/_/modules/index.ts",
+      code: "export * from './cart'",
+      errors: [{ messageId: "forbiddenInternalBarrel" }],
+    },
+    {
+      name: "Should reject nested submodule modules/index.ts catalog barrel",
+      filename: "/repo/src/routes/_/modules/cart/modules/index.ts",
+      code: "export * from './receipt'",
+      errors: [{ messageId: "forbiddenInternalBarrel" }],
     },
     {
       name: "Should reject internal _/index.ts barrel",
