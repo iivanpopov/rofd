@@ -24,14 +24,9 @@ createRuleTester().run("schema-naming", schemaNamingRule, {
   ],
   invalid: [
     {
-      name: "Should reject Scheme typo on variable",
+      name: "Should reject schema variable missing Schema suffix",
       code: "const loginScheme = v.object({ username: v.string() })",
-      errors: [{ messageId: "typoScheme" }],
-    },
-    {
-      name: "Should reject Scheme typo on type",
-      code: "type LoginScheme = { username: string }",
-      errors: [{ messageId: "typoScheme" }],
+      errors: [{ messageId: "camelCaseSchemaName" }],
     },
     {
       name: "Should reject schema factory function",

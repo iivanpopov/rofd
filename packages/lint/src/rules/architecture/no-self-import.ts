@@ -2,6 +2,7 @@ import { defineRule } from "vite-plus/lint/plugins"
 
 import { createImportSourceVisitor } from "../../lib/imports"
 import {
+  getModuleRoot,
   getSliceContainers,
   inspectModule,
   isIndexFileName,
@@ -40,12 +41,15 @@ export const noSelfImportRule = defineRule({
       const target = resolved.parsed
       if (!target) return
 
-      if (importer.layer === "modules" && target.layer === "modules") {
-        const transit = inspectModule(importer)?.kind === "family"
+      const importerRoot = getModuleRoot(importer)
+      const targetRoot = getModuleRoot(target)
+      const transit = inspectModule(importer)?.kind === "family"
+      if (importerRoot && targetRoot && importer.projectRoot === target.projectRoot) {
         const importerRef = parseModuleReference(importer, transit)
         const targetRef = parseModuleReference(target, transit)
         if (importerRef && targetRef && importerRef.modulePath === targetRef.modulePath) {
-          const sameTransitEntry = !transit || importer.segments[1] === target.segments[1]
+          const sameTransitEntry =
+            !transit || importerRoot.moduleSegments[0] === targetRoot.moduleSegments[0]
           if (sameTransitEntry && !importerRef.isIndexEntry && targetRef.isIndexEntry) {
             const importerSub = importerRef.submodulePath
             const targetSub = targetRef.submodulePath
@@ -65,7 +69,6 @@ export const noSelfImportRule = defineRule({
         }
       }
 
-      const transit = inspectModule(importer)?.kind === "family"
       for (const container of getSliceContainers(importer, transit)) {
         if (!STANDARD_SLICES.has(container.sliceSegment) || container.restSegments.length < 2) {
           continue

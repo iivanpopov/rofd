@@ -15,4 +15,4 @@ Target the latest stable SvelteKit 3 and Svelte 5. Use `rofd` for placement, mod
 
 Define `#routes/*` → `./src/routes/*` and `#common/*` → `./src/common/*` in the app's [package imports](https://svelte.dev/docs/kit/$lib). Use `#common/*` for portable slices and omit `src/lib/`.
 
-Include the filename and extension in wildcard imports, for example `#routes/_/modules/cart/index.ts`. Vite can resolve a bare directory here even when TypeScript fails. Check these imports with `svelte-check`.
+Include the filename and extension in wildcard imports, for example `#routes/_/modules/cart/index.ts`. Vite can resolve a bare directory here even when TypeScript fails. Route-owned modules belong to `routes`, so they can import `$app/*` (including `$app/paths`, `$app/navigation`, and `$app/state`) directly. Check these imports with `svelte-check`.

@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-export type RofdLayer = "common" | "api" | "modules" | "routes" | "assets" | "gen" | "test"
+export type RofdLayer = "common" | "api" | "routes" | "assets" | "gen" | "test"
 
 export interface ParsedRofdPath {
   projectRoot: string
@@ -18,6 +18,13 @@ export interface ResolvedImportPath {
   parsed: ParsedRofdPath | null
   aliasRoot: RofdLayer | null
   parentHops: number
+}
+
+export interface ModuleRootInfo {
+  moduleDir: string
+  modulePath: string
+  moduleName: string
+  moduleSegments: string[]
 }
 
 export interface ModuleReferenceInfo {
@@ -48,8 +55,7 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
 
   // WHY: route names and resource paths may themselves contain src, gen or test.
   const layerRoot = parts.findIndex(
-    (part, index) =>
-      part === "src" && (SRC_LAYERS.has(parts[index + 1]) || parts[index + 1] === "modules"),
+    (part, index) => part === "src" && SRC_LAYERS.has(parts[index + 1]),
   )
   const rootIndex =
     layerRoot === -1
@@ -78,16 +84,11 @@ export const parseRofdPath = (filePath: string): ParsedRofdPath | null => {
   if (!firstInsideSrc) return null
 
   if (SRC_LAYERS.has(firstInsideSrc)) {
-    // WHY: A route's modules use the route alias and retain their own dependency rules.
-    const internal = relativeParts.indexOf("_")
-    const isModule =
-      firstInsideSrc === "routes" && internal !== -1 && relativeParts[internal + 1] === "modules"
-    const layer = isModule ? "modules" : (firstInsideSrc as RofdLayer)
-    const segments = relativeParts.slice(isModule ? internal + 2 : 2).filter(Boolean)
+    const segments = relativeParts.slice(2).filter(Boolean)
     return {
       projectRoot,
       relativePath,
-      layer,
+      layer: firstInsideSrc as RofdLayer,
       layerSubpath: segments.join("/"),
       segments,
       isSrcRootFile: false,
@@ -230,18 +231,26 @@ const hasIndex = (entries: fs.Dirent[]) =>
   entries.some((entry) => entry.isFile() && isIndexFileName(entry.name))
 
 // WHY: Include the owning route so same-named modules have distinct public boundaries.
-const moduleDirectory = (parsed: ParsedRofdPath) =>
-  parsed.relativePath.slice(0, -parsed.layerSubpath.length) + parsed.segments[0]
-
-export const getModulePath = (parsed: ParsedRofdPath) =>
-  moduleDirectory(parsed).split("/").slice(2).join("/")
-
-export const moduleImportPath = (module: string, kit: boolean) =>
-  `#routes/${module}${kit ? "/index.ts" : ""}`
+export const getModuleRoot = (parsed: ParsedRofdPath): ModuleRootInfo | null => {
+  if (parsed.layer !== "routes") return null
+  const internalIndex = parsed.segments.indexOf("_")
+  if (internalIndex === -1 || parsed.segments[internalIndex + 1] !== "modules") return null
+  const moduleName = parsed.segments[internalIndex + 2]
+  if (!moduleName) return null
+  const ownerSegments = parsed.segments.slice(0, internalIndex)
+  const modulePath = [...ownerSegments, "_", "modules", moduleName].join("/")
+  return {
+    moduleDir: `src/routes/${modulePath}`,
+    modulePath,
+    moduleName,
+    moduleSegments: parsed.segments.slice(internalIndex + 3),
+  }
+}
 
 export const inspectModule = (parsed: ParsedRofdPath) => {
-  if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
-  const directory = path.join(parsed.projectRoot, moduleDirectory(parsed))
+  const root = getModuleRoot(parsed)
+  if (!root) return null
+  const directory = path.join(parsed.projectRoot, root.moduleDir)
   const files = readDirectory(directory)
   if (!files) return null
   if (hasIndex(files)) return { kind: "module" } as const
@@ -266,14 +275,19 @@ export const parseModuleReference = (
   parsed: ParsedRofdPath,
   transit = false,
 ): ModuleReferenceInfo | null => {
-  if (parsed.layer !== "modules" || parsed.segments.length === 0) return null
+  const root = getModuleRoot(parsed)
+  if (!root) return null
 
-  const rest = parsed.segments.slice(transit ? 2 : 1)
+  const rest = root.moduleSegments.slice(transit ? 1 : 0)
 
   const submodulePath: string[] = []
   let cursor = 0
 
-  while (cursor + 1 < rest.length && rest[cursor] === "modules") {
+  while (
+    cursor + 1 < rest.length &&
+    rest[cursor] === "modules" &&
+    !isIndexFileName(rest[cursor + 1])
+  ) {
     submodulePath.push(rest[cursor + 1])
     cursor += 2
   }
@@ -283,7 +297,7 @@ export const parseModuleReference = (
     innerSegments.length === 0 || (innerSegments.length === 1 && isIndexFileName(innerSegments[0]))
 
   return {
-    modulePath: getModulePath(parsed),
+    modulePath: root.modulePath,
     submodulePath,
     innerSegments,
     isIndexEntry,
@@ -317,17 +331,22 @@ export const getSliceContainers = (parsed: ParsedRofdPath, transit = false): Sli
   let cursor: number
   let kind: SliceContainer["containerKind"]
 
-  if (internalIndex !== -1 && (parsed.layer !== "modules" || parsed.segments.includes("_"))) {
+  const moduleRoot = getModuleRoot(parsed)
+  const ref = moduleRoot ? parseModuleReference(parsed, transit) : null
+
+  if (
+    ref &&
+    !ref.innerSegments.includes("_") &&
+    !(transit && moduleRoot?.moduleSegments[0] === "_")
+  ) {
+    cursor = parts.length - ref.innerSegments.length
+    kind = "module"
+  } else if (internalIndex !== -1) {
     cursor = internalIndex + 1
     kind = "internal"
   } else if (parsed.layer === "common") {
     cursor = 2
     kind = "common"
-  } else if (parsed.layer === "modules") {
-    const ref = parseModuleReference(parsed, transit)
-    if (!ref) return []
-    cursor = parts.length - ref.innerSegments.length
-    kind = "module"
   } else {
     return []
   }
@@ -362,7 +381,7 @@ export const findDeepSliceEntityTarget = (
   importer: ParsedRofdPath,
   transit = false,
 ): DeepSliceEntityTarget | null => {
-  if (target.layer !== "common" && target.layer !== "modules" && target.layer !== "routes") {
+  if (target.layer !== "common" && target.layer !== "routes") {
     return null
   }
 

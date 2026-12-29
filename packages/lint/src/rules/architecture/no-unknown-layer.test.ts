@@ -28,7 +28,7 @@ createRuleTester().run("no-unknown-layer", noUnknownLayerRule, {
       errors: [{ messageId: "unknownLayer", data: { dir: "app" } }],
     },
     {
-      name: "Should reject legacy SvelteKit src/params/<matcher>.ts directory",
+      name: "Should reject SvelteKit src/params/<matcher>.ts directory",
       filename: "/repo/src/params/integer.ts",
       options: ["sveltekit"],
       code: "export {}",

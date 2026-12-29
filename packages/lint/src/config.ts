@@ -50,9 +50,7 @@ const REACT_RULES: DummyRuleMap = {
 
 const SVELTEKIT_ARCHITECTURE_RULES = [
   "rofd/layer-boundaries",
-  "rofd/module-boundaries",
   "rofd/route-isolation",
-  "rofd/import-paths",
   "rofd/constant-placement",
   "rofd/slice-structure",
   "rofd/slice-content",

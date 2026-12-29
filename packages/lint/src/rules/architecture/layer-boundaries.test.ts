@@ -18,12 +18,13 @@ createRuleTester().run("layer-boundaries", layerBoundariesRule, {
       `,
     },
     {
-      name: "Should allow modules to import common, api, assets, gen, and other modules",
+      name: "Should allow modules to import common, api, assets, gen, and routes",
       filename: "/repo/src/routes/_/modules/products/components/product-card/product-card.tsx",
       code: `
         import { cn } from '#common/lib/class-name'
         import type { Product } from '#api/products'
         import { useCurrentUser } from '#routes/_/modules/auth'
+        import { overlays } from '#routes/_/lib/overlays'
         import logo from '#assets/images/logo.svg'
         import type { GenDto } from '#gen/api/dto'
       `,
@@ -36,6 +37,54 @@ createRuleTester().run("layer-boundaries", layerBoundariesRule, {
         import { productsQueryOptions } from '#api/products'
         import { ProductCard } from '#routes/_/modules/products'
         import { overlays } from '#routes/_/lib/overlays'
+      `,
+    },
+    {
+      name: "Should allow module to import root router.tsx",
+      filename: "/repo/src/routes/_/modules/cart/index.ts",
+      code: "import '../../../../router'",
+    },
+    {
+      name: "Should allow branch-local module to import owner slices and root routes/_/",
+      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
+      code: `
+        import '#routes/shop/_/lib/navigation'
+        import '#routes/_/components/shell'
+      `,
+    },
+    {
+      name: "Should allow SvelteKit module to import $app/* modules",
+      filename: "/repo/src/routes/(protected)/_/modules/devices/lib/device.svelte.ts",
+      options: ["sveltekit"],
+      code: `
+        import { resolve } from '$app/paths'
+        import { goto } from '$app/navigation'
+        import { page } from '$app/state'
+      `,
+    },
+    {
+      name: "Should allow branch-local module and sibling component to import router.tsx and owner slices",
+      filename:
+        "/repo/src/routes/(protected)/$workspaceId/_/modules/policy/components/policy-form.tsx",
+      code: `
+        import { Link } from '@tanstack/react-router'
+        import { router } from '../../../../../../../router'
+        import { useWorkspace } from '../../../../../_/hooks/use-workspace'
+        import { TreeRow } from '../../../components/tree-row'
+        import { buildSchedule } from '../../../lib/schedule'
+        import { MAX_WINDOWS } from '../../../constants/schedule'
+      `,
+    },
+    {
+      name: "Should allow sibling component in branch _/components to import router.tsx and owner slices",
+      filename: "/repo/src/routes/(protected)/$workspaceId/_/components/plain-form.tsx",
+      code: `
+        import { Link } from '@tanstack/react-router'
+        import { router } from '../../../../../router'
+        import { useWorkspace } from '../../../_/hooks/use-workspace'
+        import { TreeRow } from './tree-row'
+        import { buildSchedule } from '../lib/schedule'
+        import { MAX_WINDOWS } from '../constants/schedule'
       `,
     },
     {
@@ -110,39 +159,15 @@ createRuleTester().run("layer-boundaries", layerBoundariesRule, {
       errors: [{ messageId: "forbiddenLayerImport" }],
     },
     {
-      name: "Should reject modules importing routes",
-      filename: "/repo/src/routes/_/modules/products/components/product-card/product-card.tsx",
-      code: "import { overlays } from '#routes/_/lib/overlays'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
-    },
-    {
-      name: "Should reject modules importing root router.tsx",
-      filename: "/repo/src/routes/_/modules/cart/index.ts",
-      code: "import '../../../../router'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
-    },
-    {
-      name: "Should reject branch-local module importing branch-local _/lib",
-      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
-      code: "import '#routes/shop/_/lib/navigation'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
-    },
-    {
-      name: "Should reject branch-local module importing root routes/_/components",
-      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
-      code: "import '#routes/_/components/shell'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
-    },
-    {
-      name: "Should reject branch-local module importing its owning route file",
-      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
-      code: "import '#routes/shop/index'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
-    },
-    {
       name: "Should reject route importing from test/",
       filename: "/repo/src/routes/(catalog)/index.tsx",
       code: "import { helper } from '../../../test/browser/helper'",
+      errors: [{ messageId: "forbiddenTestImport" }],
+    },
+    {
+      name: "Should reject module importing from test/",
+      filename: "/repo/src/routes/_/modules/cart/index.ts",
+      code: "import '../../../../../test/browser/helper'",
       errors: [{ messageId: "forbiddenTestImport" }],
     },
     {
@@ -153,11 +178,50 @@ createRuleTester().run("layer-boundaries", layerBoundariesRule, {
       errors: [{ messageId: "forbiddenLayerImport" }],
     },
     {
-      name: "Should reject SvelteKit module importing $app/navigation",
-      filename: "/repo/src/routes/(protected)/_/modules/devices/lib/device.svelte.ts",
+      name: "Should reject common and api importing $app/paths in SvelteKit",
+      filename: "/repo/src/common/lib/nav.ts",
       options: ["sveltekit"],
-      code: "import '$app/navigation'",
-      errors: [{ messageId: "forbiddenLayerImport" }],
+      code: "import { resolve } from '$app/paths'",
+      errors: [
+        {
+          messageId: "forbiddenLayerImport",
+          data: { from: "common", to: "routes", source: "$app/paths" },
+        },
+      ],
+    },
+    {
+      name: "Should reject api importing $app/paths in SvelteKit",
+      filename: "/repo/src/api/client.ts",
+      options: ["sveltekit"],
+      code: "import { resolve } from '$app/paths'",
+      errors: [
+        {
+          messageId: "forbiddenLayerImport",
+          data: { from: "api", to: "routes", source: "$app/paths" },
+        },
+      ],
+    },
+    {
+      name: "Should reject common importing src/router.tsx",
+      filename: "/repo/src/common/lib/nav.ts",
+      code: "import '../../router'",
+      errors: [
+        {
+          messageId: "forbiddenLayerImport",
+          data: { from: "common", to: "routes", source: "../../router" },
+        },
+      ],
+    },
+    {
+      name: "Should reject api importing src/router.tsx",
+      filename: "/repo/src/api/client.ts",
+      code: "import '../router'",
+      errors: [
+        {
+          messageId: "forbiddenLayerImport",
+          data: { from: "api", to: "routes", source: "../router" },
+        },
+      ],
     },
   ],
 })

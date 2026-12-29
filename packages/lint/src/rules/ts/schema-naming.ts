@@ -26,7 +26,6 @@ const SCHEMA_BUILDER_METHODS = new Set([
 const INFER_TYPE_METHODS = new Set(["InferOutput", "InferInput", "infer", "output", "input"])
 
 const SCHEMA_FACTORY_NAME = /^create[A-Z].*Schema$/
-const SCHEME_TYPO = /Scheme$/
 
 const isSchemaBuilderCall = (node: ESTree.Node | null | undefined): boolean => {
   const unwrapped = unwrapExpression(node)
@@ -55,10 +54,9 @@ export const schemaNamingRule = defineRule({
     type: "suggestion",
     docs: {
       description:
-        "Enforce static module-level camelCase `*Schema` declarations, forbid schema factories and `*Scheme` typos, and omit `Schema` from derived types.",
+        "Enforce static module-level camelCase `*Schema` declarations, forbid schema factories, and omit `Schema` from derived types.",
     },
     messages: {
-      typoScheme: "Use the `Schema` suffix instead of `Scheme` in '{{name}}'.",
       noSchemaFactory:
         "Schema factory '{{name}}' is forbidden. Declare static module-level `*Schema` constants instead.",
       mustBeTopLevel:
@@ -73,15 +71,6 @@ export const schemaNamingRule = defineRule({
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier") return
         const name = node.id.name
-
-        if (SCHEME_TYPO.test(name)) {
-          context.report({
-            node: node.id,
-            messageId: "typoScheme",
-            data: { name },
-          })
-          return
-        }
 
         const unwrappedInit = unwrapExpression(node.init)
         if (SCHEMA_FACTORY_NAME.test(name) && isFunctionNode(unwrappedInit)) {
@@ -124,14 +113,6 @@ export const schemaNamingRule = defineRule({
       },
       TSTypeAliasDeclaration(node) {
         const name = node.id.name
-        if (SCHEME_TYPO.test(name)) {
-          context.report({
-            node: node.id,
-            messageId: "typoScheme",
-            data: { name },
-          })
-          return
-        }
 
         if (name.endsWith("Schema") && isInferredSchemaType(node.typeAnnotation)) {
           context.report({

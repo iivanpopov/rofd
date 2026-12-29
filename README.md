@@ -11,15 +11,19 @@ Use `src/routes/` and `#routes/*` across frameworks. Add directories when the fi
 | React with TanStack Router | `__root.tsx`, `index.tsx`    | `rofd({ react: true, tanstackRouter: true })` |
 | SvelteKit 3                | `+layout.svelte`, `+page.ts` | `rofd({ sveltekit: true })`                   |
 
-- **Placement.** Find the lowest common ancestor (LCA) of the consuming routes in the directory tree. Include pathless layouts and route groups such as `_authorized/` and `(group)/`. Keep shared code in `_/` at that ancestor, including the root.
+- **Layers.** The main dependency direction is `common <- api <- routes`. Keep `common` portable. Manual `api` can import `common`, its own contracts, and generated code, never `routes`. Everything under `src/routes/`, including domain modules in `_/modules/`, belongs to `routes`.
 
-- **Encapsulation.** Start with a component or topic file. Group files into `<ancestor>/_/modules/<name>/` when they enforce one business rule behind a small public API. For example, `shop/_/modules/cart` hides cart state and pricing behind cart operations. A single route can own a module.
+- **Placement.** Find the lowest common ancestor (LCA) of the consuming routes in the physical `src/routes/` tree. Include pathless layouts and route groups such as `_authorized/` and `(group)/`. Keep shared code in `_/` at that ancestor, including the root.
 
-- **Dependencies.** Modules can import visible modules through public entries, `common`, `api`, `assets`, and `gen`. Keep routes, navigation, providers, and overlays outside modules. Manual `api` can import `common` and generated code. Keep `common` portable.
+- **Encapsulation.** Start with a component or topic file. A component can own its own requests, mutations, state, nested components, and `index.ts` without becoming a module. Group related domain pieces into `<ancestor>/_/modules/<name>/` when independent consumers share a domain contract that hides details or keeps operations consistent. A module does not need UI. A single route can own a module.
 
-- **Privacy.** Only the parent subtree can import from `_/`. Root files under `src/` can import the root `_/` of the same project. Share code between routes through ancestor internals or public module entries. Never import another route file.
+- **Dependencies.** Modules have the same access as a sibling component inside the same owner: they can import visible ancestor `_/`, root `#routes/_/`, `common`, `api`, `assets`, `gen`, visible public module entries, files directly under `src/` (such as `src/router.tsx`), and framework routing APIs (such as `$app/*` in SvelteKit or TanStack Router APIs in React). Never import route-defining files (`+page.svelte`, `+layout.ts`, `+server.ts`, `__root.tsx`, `index.tsx`), even from the same subtree.
+
+- **Privacy.** Only the parent subtree can import from `_/`. Root files under `src/` can import the root `_/` of the same project. Share code between routes through ancestor internals or public module entries. Lifting a module to an ancestor removes its access to the former owner's private `_/`.
 
 - **Fractal slices.** Repeat `components`, `lib`, and `constants` as needed. React adds `hooks`. At the third nested `components/`, review which layer owns the behavior. Depth alone does not trigger a lint error.
+
+- **Lint vs. review.** `@rofd/lint` enforces layer direction, internal visibility, public entries, route-file isolation, import forms, and self-imports. Reviewers choose the LCA, decide whether code is portable or belongs in a module, and check for cross-file import cycles.
 
 See the [placement guide](./skills/rofd/SKILL.md), [module boundaries](./skills/rofd/MODULES.md) and [DTO mapping guidance](./skills/rofd/API.md).
 

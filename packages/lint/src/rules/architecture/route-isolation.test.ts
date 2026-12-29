@@ -90,5 +90,34 @@ createRuleTester().run("route-isolation", routeIsolationRule, {
       code: "import './+layout.ts'",
       errors: [{ messageId: "forbiddenRouteImport" }],
     },
+    {
+      name: "Should reject branch-local module importing its owning route index.tsx",
+      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
+      code: "import '#routes/shop/index'",
+      errors: [{ messageId: "forbiddenRouteImport" }],
+    },
+    {
+      name: "Should reject module importing __root.tsx",
+      filename:
+        "/repo/src/routes/(protected)/[workspaceId]/_/modules/policy/components/policy-form.tsx",
+      code: "import '#routes/__root'",
+      errors: [{ messageId: "forbiddenRouteImport" }],
+    },
+    {
+      name: "Should reject SvelteKit module importing +page.svelte, +layout.ts, or +server.ts",
+      filename:
+        "/repo/src/routes/(protected)/[workspaceId]/_/modules/policy/components/policy-form.svelte.tsx",
+      options: ["sveltekit"],
+      code: `
+        import '#routes/(protected)/[workspaceId]/+page.svelte'
+        import '#routes/(protected)/+layout.ts'
+        import '#routes/(protected)/[workspaceId]/+server.ts'
+      `,
+      errors: [
+        { messageId: "forbiddenRouteImport" },
+        { messageId: "forbiddenRouteImport" },
+        { messageId: "forbiddenRouteImport" },
+      ],
+    },
   ],
 })

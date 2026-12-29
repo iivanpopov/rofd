@@ -6,14 +6,11 @@ export const refNamingRule = defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      description:
-        "Require variables initialized with `useRef()` to end with `Ref` (not `Reference`).",
+      description: "Require variables initialized with `useRef()` to end with `Ref`.",
     },
     messages: {
       requireRefSuffix:
         "Ref variable '{{name}}' initialized with `useRef()` must end with `Ref` (e.g., '{{suggested}}').",
-      avoidReferenceSuffix:
-        "Use the short `Ref` suffix instead of `Reference` in '{{name}}' (e.g., '{{suggested}}').",
     },
   },
   createOnce(context) {
@@ -29,18 +26,6 @@ export const refNamingRule = defineRule({
         if (calleeName !== "useRef") return
 
         const name = node.id.name
-        if (name.endsWith("Reference")) {
-          context.report({
-            node: node.id,
-            messageId: "avoidReferenceSuffix",
-            data: {
-              name,
-              suggested: `${name.slice(0, -"Reference".length)}Ref`,
-            },
-          })
-          return
-        }
-
         if (!name.endsWith("Ref")) {
           context.report({
             node: node.id,

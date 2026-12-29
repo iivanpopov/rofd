@@ -3,9 +3,9 @@ import { defineRule } from "vite-plus/lint/plugins"
 import { createImportSourceVisitor } from "../../lib/imports"
 import {
   findDeepSliceEntityTarget,
+  getModuleRoot,
   isIndexFileName,
   inspectModule,
-  moduleImportPath,
   parseModuleReference,
   parseRofdPath,
   resolveImportPath,
@@ -13,7 +13,6 @@ import {
 
 export const moduleBoundariesRule = defineRule({
   meta: {
-    schema: [{ enum: ["sveltekit"] }],
     type: "problem",
     docs: {
       description:
@@ -23,11 +22,11 @@ export const moduleBoundariesRule = defineRule({
       missingTransitEntry:
         "Import a public entry of transit family '{{module}}' through its own index.ts.",
       deepModuleImport:
-        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import from '{{path}}' instead.",
+        "Deep import '{{source}}' into module '{{module}}' is forbidden. Import through its public index.ts.",
       deepTransitImport:
-        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import from '{{path}}' instead.",
+        "Deep import '{{source}}' into transit module '{{module}}/{{entry}}' is forbidden. Import through its public index.ts.",
       directSubmoduleImport:
-        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '{{path}}'.",
+        "Cannot import private submodule '{{source}}' directly from outside '{{module}}'. Import through '{{module}}' public index.ts.",
       deepSubmoduleImport:
         "Import submodule '{{submodule}}' through its public index.ts instead of deep path '{{source}}'.",
       deepSliceEntityImport:
@@ -43,18 +42,26 @@ export const moduleBoundariesRule = defineRule({
       const resolved = resolveImportPath(context.filename, source)
       if (!resolved.parsed) return
 
+      const targetRoot = getModuleRoot(resolved.parsed)
       const layout = inspectModule(resolved.parsed)
       const transit = layout?.kind === "family"
-      if (resolved.parsed.layer === "modules") {
+      if (targetRoot) {
         const targetRef = parseModuleReference(resolved.parsed, transit)
         if (!targetRef) return
+        const importerRoot = getModuleRoot(importer)
         const importerRef = parseModuleReference(importer, transit)
         const module = targetRef.modulePath
-        const isSameRootModule = importerRef?.modulePath === module
+        const isSameRootModule =
+          importer.projectRoot === resolved.parsed.projectRoot && importerRef?.modulePath === module
+        const targetEntry = targetRoot.moduleSegments[0]
+        const importerEntry = importerRoot?.moduleSegments[0]
 
         if (transit) {
-          const entry = resolved.parsed.segments[1]
-          if (!entry || isIndexFileName(entry) || (entry !== "_" && !layout.entries.has(entry))) {
+          if (
+            !targetEntry ||
+            isIndexFileName(targetEntry) ||
+            (targetEntry !== "_" && !layout.entries.has(targetEntry))
+          ) {
             context.report({
               node,
               messageId: "missingTransitEntry",
@@ -62,7 +69,7 @@ export const moduleBoundariesRule = defineRule({
             })
             return
           }
-          if (entry !== "_" && (!isSameRootModule || importer.segments[1] !== entry)) {
+          if (targetEntry !== "_" && (!isSameRootModule || importerEntry !== targetEntry)) {
             if (targetRef.submodulePath.length > 0 || !targetRef.isIndexEntry) {
               context.report({
                 node,
@@ -70,15 +77,14 @@ export const moduleBoundariesRule = defineRule({
                 data: {
                   source,
                   module,
-                  entry,
-                  path: moduleImportPath(`${module}/${entry}`, context.options[0] === "sveltekit"),
+                  entry: targetEntry,
                 },
               })
             }
             return
           }
           // WHY: internal-visibility owns access to the shared _/ core.
-          if (entry === "_" && !isSameRootModule) return
+          if (targetEntry === "_" && !isSameRootModule) return
         }
 
         if (!isSameRootModule) {
@@ -88,7 +94,6 @@ export const moduleBoundariesRule = defineRule({
               messageId: "directSubmoduleImport",
               data: {
                 source,
-                path: moduleImportPath(module, context.options[0] === "sveltekit"),
                 module,
               },
             })
@@ -101,7 +106,6 @@ export const moduleBoundariesRule = defineRule({
               messageId: "deepModuleImport",
               data: {
                 source,
-                path: moduleImportPath(module, context.options[0] === "sveltekit"),
                 module,
               },
             })

@@ -36,6 +36,31 @@ createRuleTester().run("import-paths", importPathsRule, {
       filename: "/repo/src/routes/_authorized/profile/index.tsx",
       code: "import { guard } from '../_/lib/guard'",
     },
+    {
+      name: "Should allow module to use relative path to own route _/ slice",
+      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
+      code: "import '../../lib/navigation'",
+    },
+    {
+      name: "Should allow relative imports between sibling modules under the same owner",
+      filename: "/repo/src/routes/_/modules/products/lib/helper.ts",
+      code: "import { useCurrentUser } from '../../auth'",
+    },
+    {
+      name: "Should allow route to import its own local _/modules/ relatively",
+      filename: "/repo/src/routes/shop/index.tsx",
+      code: "import './_/modules/cart'",
+    },
+    {
+      name: "Should allow relative import to transit entry under root _/",
+      filename: source("routes/_/modules/auth/lib/session.ts"),
+      code: "import '../../oauth/google'",
+    },
+    {
+      name: "Should allow SvelteKit route to import branch-local module relatively",
+      filename: "/repo/src/routes/(protected)/devices/[deviceId=integer]/+page.ts",
+      code: "import '../../_/modules/devices'",
+    },
   ],
   invalid: [
     {
@@ -51,48 +76,22 @@ createRuleTester().run("import-paths", importPathsRule, {
       errors: [{ messageId: "preferCrossLayerAlias" }],
     },
     {
-      name: "Should require #routes alias for cross-module relative import",
-      filename: "/repo/src/routes/_/modules/products/lib/helper.ts",
-      code: "import { useCurrentUser } from '../../auth'",
-      errors: [{ messageId: "preferCrossModuleAlias" }],
-    },
-    {
-      name: "Should require #routes alias when route imports its own local _/modules/",
-      filename: "/repo/src/routes/shop/index.tsx",
-      code: "import './_/modules/cart'",
-      errors: [{ messageId: "preferCrossModuleAlias" }],
-    },
-    {
-      name: "Should preserve the public transit entry in cross-module alias suggestion",
-      filename: source("routes/_/modules/auth/lib/session.ts"),
-      code: "import '../../oauth/google'",
-      errors: [
-        {
-          messageId: "preferCrossModuleAlias",
-          data: { path: "#routes/_/modules/oauth/google", source: "../../oauth/google" },
-        },
-      ],
-    },
-    {
       name: "Should require #routes/_/ alias when route branch imports root routes/_/",
       filename: "/repo/src/routes/(catalog)/index.tsx",
       code: "import { overlays } from '../_/lib/overlays'",
       errors: [{ messageId: "preferAppRootAlias" }],
     },
     {
-      name: "Should include /index.ts in SvelteKit cross-module alias suggestion",
-      filename: "/repo/src/routes/(protected)/devices/[deviceId=integer]/+page.ts",
-      options: ["sveltekit"],
-      code: "import '../../_/modules/devices'",
-      errors: [
-        {
-          messageId: "preferCrossModuleAlias",
-          data: {
-            path: "#routes/(protected)/_/modules/devices/index.ts",
-            source: "../../_/modules/devices",
-          },
-        },
-      ],
+      name: "Should require #routes/_/ alias when branch module imports root routes/_/",
+      filename: "/repo/src/routes/shop/_/modules/cart/index.ts",
+      code: "import { overlays } from '../../../../_/lib/overlays'",
+      errors: [{ messageId: "preferAppRootAlias" }],
+    },
+    {
+      name: "Should require #routes/_/ alias when route branch imports root _/modules/",
+      filename: "/repo/src/routes/(catalog)/index.tsx",
+      code: "import { ProductCard } from '../_/modules/products'",
+      errors: [{ messageId: "preferAppRootAlias" }],
     },
   ],
 })

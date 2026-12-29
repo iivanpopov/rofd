@@ -88,9 +88,9 @@ Keep the default Kit route directory. In `package.json`, define only the subpath
 }
 ```
 
-`src/lib/` is optional in Kit. ROFD uses `src/common/` for portable slices and `src/routes/_/` for app infrastructure. A bare `#api` points to a generated client. Use `#api/*` for the manual layer. Route modules use the same public entries and ancestor visibility as React apps. For wildcard package imports, write explicit filenames such as `#routes/_/modules/cart/index.ts`.
+`src/lib/` is optional in Kit. ROFD uses `src/common/` for portable slices and `src/routes/_/` for app infrastructure. A bare `#api` points to a generated client (`gen` layer). Use `#api/*` for the manual layer (`api` layer). Route-owned modules belong to `routes`, so they can import `$app/*` (including `$app/paths`, `$app/navigation`, and `$app/state`), ancestor `_/`, and visible public entries directly. For wildcard package imports, write explicit filenames such as `#routes/_/modules/cart/index.ts`.
 
-The `sveltekit` option accepts Kit route files, groups, matchers in `src/params.ts`, optional and rest parameters, `hooks.client.ts`, `hooks.server.ts`, `.server.ts`, `.remote.ts`, and `.svelte.ts`. It allows local `./$types` imports.
+The `sveltekit` option accepts Kit route files, groups, matchers in `src/params/index.ts`, optional and rest parameters, `hooks.client.ts`, `hooks.server.ts`, `.server.ts`, `.remote.ts`, and `.svelte.ts`. It allows local `./$types` imports and paired route test imports only for real route files, not inside modules or `_/`.
 
 Place Svelte components in `components/`. Kit route options (`ssr`, `csr`, `prerender`, `trailingSlash`, `config`, `actions`) keep their names and files. Exported constants in route scripts require a `constants/` slice. Module-level constant checks skip `.svelte` files because instance declarations have component lifetime.
 
@@ -131,17 +131,34 @@ Detection uses syntax. It matches literals, static arrays and objects, simple co
 
 Any file at the root of `src/` can import from `src/routes/_/` of the same project. This covers `main.tsx`, `router.tsx`, `client.tsx`, `server.ts`, and custom entry files. Nested files such as `src/runtime/router.tsx` do not get this exception. Root files cannot import `src/routes/docs/_/` or `src/api/_/`.
 
-## Module discovery
+## Module discovery and boundaries
 
-The plugin detects `_/modules/` at any route depth. Modules use the `#routes/` alias and keep their own dependency rules. A module can import visible modules through public entries, plus `common`, `api`, `assets`, and `gen`. It cannot import routes or app infrastructure.
+The plugin enforces three primary layers: `common <- api <- routes` (plus `assets`, `gen`, and `test`). Route-owned modules under `_/modules/` at any route depth belong to `routes`, not a separate layer.
 
-For example, `#routes/shop/_/modules/cart` is visible only inside `shop/`. A module named `cart` at another level keeps its own private files. The plugin reads each directory on disk without registering modules.
+| Target                                                                                       | Allowed from module (`routes`) | Allowed from `api` | Allowed from `common` | Rule                                      |
+| -------------------------------------------------------------------------------------------- | ------------------------------ | ------------------ | --------------------- | ----------------------------------------- |
+| Same owner's `_/` and ancestor `_/` up to `src/routes/_/`                                    | Yes                            | No                 | No                    | `layer-boundaries`, `internal-visibility` |
+| Child, sibling, prefix-colliding, or other project's `_/`                                    | No                             | No                 | No                    | `internal-visibility`                     |
+| Files directly under `src/` (e.g. `src/router.tsx`)                                          | Yes                            | No                 | No                    | `layer-boundaries`                        |
+| Framework routing APIs (`$app/*` in Kit, TanStack Router package APIs)                       | Yes                            | No (Kit `$app/*`)  | No (Kit `$app/*`)     | `layer-boundaries`                        |
+| Route-defining files (`+page.svelte`, `+layout.ts`, `+server.ts`, `__root.tsx`, `index.tsx`) | No (even own subtree)          | No                 | No                    | `route-isolation`, `layer-boundaries`     |
+| Visible module public entry (`index.ts`) or multi-file slice index                           | Yes                            | No                 | No                    | `module-boundaries`                       |
+| Deep file inside another module, private submodule, or slice entity                          | No                             | No                 | No                    | `module-boundaries`                       |
+| `test/`                                                                                      | No                             | No                 | No                    | `layer-boundaries`                        |
 
-- A root index such as `src/routes/_/modules/auth/index.ts` exposes one public module. Put private submodules in `auth/modules/`.
+For example, `#routes/shop/_/modules/cart` is visible only inside `shop/`. A module named `cart` at another level keeps its own private files and cannot share internals. Ordinary route segments named `modules`, `src`, `gen`, or `test` remain regular routes.
 
-- Without a root index, child directories with an `index.ts` file become public entries. For example, `oauth/google/index.ts` and `oauth/apple/index.ts` expose `#routes/_/modules/oauth/google` and `#routes/_/modules/oauth/apple`. Do not import `#routes/_/modules/oauth` or internal files of a provider.
+The plugin reads each directory on disk without registering modules:
 
-- Shared `_/` code is optional and private. Standard slices, `types/`, `modules/`, and `_/` do not count as entries. A module with no public entry triggers `rofd/slice-structure`.
+- **Regular module.** `<lca>/_/modules/<name>/index.ts` exposes one public contract. Other files and slices stay private inside the module.
+- **Private submodule.** `<parent>/modules/<child>/index.ts` is importable only by its direct parent. External callers go through the parent contract. Children may import concrete internal files of ancestor modules without importing an ancestor's public index (`rofd/no-self-import`).
+- **Transit family.** Without a root index, child directories with an `index.ts` file become independent public entries (for example `oauth/google/index.ts` and `oauth/apple/index.ts`). Do not import the family root (`#routes/_/modules/oauth`) or another entry's internals. Optional shared code in `oauth/_/` is visible only inside the family. Standard slices, `types/`, `modules/`, and `_/` never count as public entries.
+- **Catalog barrels.** Index files for an entire `_/`, `_/modules/`, `<parent>/modules/`, or slice directory are forbidden (`rofd/no-barrel-files`).
+- **Import forms.** Modules follow the exact same path rules as ordinary slices in `routes`: use layer aliases (`#common/*`, `#api/*`, `#assets/*`, `#gen/*`) across layers and `#routes/_/*` when reaching root `src/routes/_/` from a branch (`rofd/import-paths`). Relative imports work inside a branch, between sibling modules, and from a route to its own local `_/modules/`. In Kit wildcard imports, include the full filename such as `/index.ts`.
+
+All architectural checks apply to static imports, type-only imports, `import()` type expressions, named and wildcard re-exports, and dynamic `import("...")` with string literals.
+
+**What the linter does not enforce.** Full cross-file cycle detection, automatic LCA selection, and deciding whether business logic should stay environment-agnostic remain review responsibilities. `rofd/no-self-import` catches direct imports of a module's, ancestor submodule's, or slice entity's own public index.
 
 Slice checks follow nested entities at every level. Each multi-file entity exposes an index. There is no depth limit.
 

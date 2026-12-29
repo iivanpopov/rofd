@@ -2,7 +2,7 @@
 
 ## TanStack Router
 
-Set `routeFileIgnorePattern: "^_$"` so private directories stay outside route discovery. Nested route sections and their hooks use `getRouteApi(routeId)` to access typed route state without importing a route file. Pass domain inputs into modules.
+Set `routeFileIgnorePattern: "^_$"` so private directories stay outside route discovery. Nested route sections, route-owned modules, and their hooks may use `getRouteApi(routeId)` or other TanStack Router APIs (and `src/router.tsx`) without importing a route-defining file such as `__root.tsx` or `index.tsx`. Passing narrow domain inputs into modules remains a good choice when it improves reuse, not a lint requirement.
 
 Keep shareable filters, tabs and pagination in search parameters. Supply schema fallbacks for malformed values and strip defaults with `stripSearchParams`. Parse and stringify dynamic path parameters at the route boundary so links and readers agree on their types.
 

@@ -25,7 +25,7 @@ createRuleTester().run("ref-naming", refNamingRule, {
     {
       name: "Should reject useRef variable with expanded Reference suffix",
       code: "const inputReference = useRef<HTMLInputElement>(null)",
-      errors: [{ messageId: "avoidReferenceSuffix" }],
+      errors: [{ messageId: "requireRefSuffix" }],
     },
   ],
 })

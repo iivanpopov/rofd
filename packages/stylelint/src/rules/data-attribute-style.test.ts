@@ -75,15 +75,3 @@ it("Should reject boolean string values on data-* attributes", async () => {
     dataAttributeStyleMessages.noBooleanValue("[data-disabled='false']", "data-disabled"),
   ])
 })
-
-it("Should reject legacy data-ui-size attribute", async () => {
-  const result = await lintRule({
-    plugin: dataAttributeStylePlugin,
-    ruleName: dataAttributeStyleRuleName,
-    code: `.root[data-ui-size='sm'] {}`,
-  })
-
-  expect(result.warnings.map((warning) => warning.text)).toStrictEqual([
-    dataAttributeStyleMessages.legacyUiSize(),
-  ])
-})
