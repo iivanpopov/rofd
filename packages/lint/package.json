@@ -1,6 +1,6 @@
 {
   "name": "@rofd/lint",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Oxlint plugin for ROFD (Route-Oriented Fractal Design) architecture, TypeScript, React and SvelteKit conventions",
   "keywords": [
     "architecture",
