@@ -49,6 +49,16 @@ createRuleTester().run("hook-section-order", hookSectionOrderRule, {
   ],
   invalid: [
     {
+      name: "Should reject an unrelated derived value between query options and the query",
+      code: "function useList() { const opts = prepare(); const label = title; const result = useQuery(opts) }",
+      errors: [{ messageId: "invalidSectionOrder" }],
+    },
+    {
+      name: "Should ignore shadowed callback parameters when resolving query dependencies",
+      code: "function useList() { const item = current; const result = useQuery({select: item => item.id}) }",
+      errors: [{ messageId: "invalidSectionOrder" }],
+    },
+    {
       name: "Should reject useState after useQuery",
       code: `
         const ProfilePage = () => {

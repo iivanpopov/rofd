@@ -62,3 +62,16 @@ export const parseTestAst = (code: string, filename = "/project/src/file.tsx"): 
 
   return capturedProgram
 }
+
+// WHY: RuleTester selects the parser by extension. Oxlint parses TypeScript before passing the .svelte filename to the rule.
+export const withSvelteFilename = (rule: Rule): Rule => ({
+  meta: rule.meta,
+  createOnce(context) {
+    if (!("createOnce" in rule)) throw new Error("Expected a createOnce rule")
+    return rule.createOnce(
+      Object.create(context, {
+        filename: { get: () => context.filename.replace(/\.svelte\.tsx$/, ".svelte") },
+      }),
+    )
+  },
+})

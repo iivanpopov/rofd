@@ -5,7 +5,7 @@ description: React in ROFD. Use for model hooks, compound controls, animated ove
 
 # React in ROFD
 
-Use `rofd` for placement, modules and endpoint contracts. React adds a `hooks/` slice. Keep JSX and compound component exports in `components/`. Keep private `*Context` objects in the component’s `lib/`.
+Use `rofd` for placement, modules, endpoint contracts and object destructuring. React adds a `hooks/` slice. Keep JSX and compound component exports in `components/`. Keep private `*Context` objects in the component’s `lib/`.
 
 ## Decide whether to extract a model hook
 

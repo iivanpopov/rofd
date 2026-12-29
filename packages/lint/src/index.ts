@@ -21,6 +21,8 @@ import { noJsxTernaryRule } from "./rules/react/no-jsx-ternary"
 import { oneComponentPerFileRule } from "./rules/react/one-component-per-file"
 import { reactSliceContentRule } from "./rules/react/react-slice-content"
 import { refNamingRule } from "./rules/react/ref-naming"
+import { sveltePropsTypeRule } from "./rules/svelte/props-type"
+import { svelteScriptOrderRule } from "./rules/svelte/script-order"
 import { constEnumStyleRule } from "./rules/ts/const-enum-style"
 import { constantNamingRule } from "./rules/ts/constant-naming"
 import { namingAbbreviationsRule } from "./rules/ts/naming-abbreviations"
@@ -52,6 +54,9 @@ export const rules = {
   "schema-naming": schemaNamingRule,
   "ref-naming": refNamingRule,
   "only-why-comments": onlyWhyCommentsRule,
+
+  "svelte-props-type": sveltePropsTypeRule,
+  "svelte-script-order": svelteScriptOrderRule,
 
   "react-slice-content": reactSliceContentRule,
   "no-context-provider": noContextProviderRule,

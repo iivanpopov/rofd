@@ -1,6 +1,6 @@
 ---
 name: rofd
-description: ROFD placement and dependency rules. Use to find a shared owner, design module boundaries, break import cycles, organize API contracts or separate domain logic from presentation.
+description: ROFD placement and dependency rules. Use to find a shared owner, design module boundaries, break import cycles, organize API contracts, choose between property access and destructuring or separate domain logic from presentation.
 ---
 
 # Route-Oriented Fractal Design
@@ -32,6 +32,10 @@ Keep a schema private to its form or route until a second file uses it. Then lif
 
 Keep unit tests beside their source and browser tests under `test/`. Change generated output through the generator or its inputs.
 
+## Object destructuring
+
+Prefer direct property access inside functions. Keep the owner visible when reading related fields, as in `state.attached` and `state.binding.mode`. Reach for destructuring when it adds meaning, such as applying defaults, collecting rest props or unpacking model groups.
+
 ## Presentation boundary
 
 Return raw domain values and validation message keys. Format single fields at render time. For heterogeneous display lists or localized search and sorting, use a pure presentation mapper that accepts the current locale and translator. Translate imperative notifications at the call site.
@@ -43,7 +47,7 @@ Use positive boolean names and `is`, `has`, `can` or `should` for predicates. Us
 - For a public domain API, submodules, transit families or cyclic imports, read [MODULES.md](MODULES.md).
 - For manual endpoints, transport configuration or mapping DTOs from any client, read [API.md](API.md).
 - For React model hooks, compound UI or TanStack Router and Query, use `rofd-react`.
-- For Svelte reactive classes, layout state or Kit data flow, use `rofd-sveltekit`.
+- For Svelte component structure, reactive classes, layout state or Kit data flow, use `rofd-sveltekit`.
 - For CSS Modules or scoped Svelte class roles and state attributes, use `rofd-styles`.
 
 Before finishing a move, trace each changed import. Every consumer must be inside the owner's visibility boundary and access only the public contract of other units.

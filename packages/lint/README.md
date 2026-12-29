@@ -61,7 +61,7 @@ export default defineConfig({
 | `ts`             | `true`  | Enum bans, constant naming, const-enum style, schema names, abbreviations, and `WHY:` comments.           |
 | `react`          | `false` | React 19 components, JSX and hook placement, model hooks, refs, context, and the `hooks/` slice.          |
 | `tanstackRouter` | `false` | TanStack file route segments and root JSX index exception.                                                |
-| `sveltekit`      | `false` | SvelteKit 3 route files, virtual imports, Kit-aware constant naming, and `.svelte-kit/**` ignore pattern. |
+| `sveltekit`      | `false` | Kit routes, virtual imports, constants, Svelte script rules, and `.svelte-kit/**` ignore pattern.         |
 | `files`          | none    | Scopes generated rules to matching files via an Oxlint override instead of top-level `rules`.             |
 | `rules`          | none    | Extra rule overrides that merge last.                                                                     |
 | `ignorePatterns` | none    | Extra ignore patterns.                                                                                    |
@@ -93,6 +93,13 @@ Keep the default Kit route directory. In `package.json`, define only the subpath
 The `sveltekit` option accepts Kit route files, groups, matchers in `src/params.ts`, optional and rest parameters, `hooks.client.ts`, `hooks.server.ts`, `.server.ts`, `.remote.ts`, and `.svelte.ts`. It allows local `./$types` imports.
 
 Place Svelte components in `components/`. Kit route options (`ssr`, `csr`, `prerender`, `trailingSlash`, `config`, `actions`) keep their names and files. Exported constants in route scripts require a `constants/` slice. Module-level constant checks skip `.svelte` files because instance declarations have component lifetime.
+
+Two rules run on `.svelte` scripts when `sveltekit: true`.
+
+- `rofd/svelte-props-type` requires a named type for explicitly typed `$props()` declarations, for example `let { id }: Props = $props()`. Imported types such as `PageProps` work directly. Untyped declarations are skipped.
+- `rofd/svelte-script-order` checks imports → types (including type-only exports) → props → state (`$state`, `$state.raw`, `$derived`, `$derived.by`, uninitialized `let` refs, `SvelteMap`/`SvelteSet`, and `@tanstack/svelte-query` factories) → functions → effects and lifecycle calls → value exports. Inside `state`, independent declarations can be interleaved freely while sources must appear before consumers. Direct and transitive dependencies may appear above their consumers, except across the `imports` and trailing `exports` boundaries. Each script is checked separately; unrecognized statements, whitespace, and nested bodies are skipped.
+
+See the [component example](https://github.com/iivanpopov/rofd/blob/main/skills/rofd-sveltekit/COMPONENTS.md) for the full convention. Use `@rofd/stylelint` for scoped CSS.
 
 Oxlint parses scripts only. Its visitors cannot check the file placement of a `.svelte` component that has no script. Run `svelte-check` for markup, runes, and generated types. Run a Kit build to enforce server-only imports. See the [SvelteKit skill](https://github.com/iivanpopov/rofd/blob/main/skills/rofd-sveltekit/SKILL.md).
 

@@ -9,17 +9,7 @@ it("Should register every rofd/* rule emitted by rofd()", () => {
     .map((name) => `rofd/${name}`)
     .toSorted()
 
-  const reactConfig = rofd({ react: true, tanstackRouter: true })
-  const reactRofdRuleIds = Object.keys(reactConfig.rules ?? {})
-    .filter((id) => id.startsWith("rofd/"))
-    .toSorted()
-
-  expect(reactRofdRuleIds).toStrictEqual(pluginRuleIds)
-
-  const pluginRuleSet = new Set(pluginRuleIds)
-  const unknownRuleIds = [rofd(), rofd({ sveltekit: true }), reactConfig]
-    .flatMap((config) => Object.keys(config.rules ?? {}))
-    .filter((id) => id.startsWith("rofd/") && !pluginRuleSet.has(id))
-
-  expect(unknownRuleIds).toStrictEqual([])
+  const configs = [rofd(), rofd({ sveltekit: true }), rofd({ react: true, tanstackRouter: true })]
+  const configured = new Set(configs.flatMap((config) => Object.keys(config.rules ?? {})))
+  expect([...configured].toSorted()).toStrictEqual(pluginRuleIds)
 })
