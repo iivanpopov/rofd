@@ -2,13 +2,7 @@ import type { ESTree } from "vite-plus/lint/plugins"
 import { defineRule } from "vite-plus/lint/plugins"
 
 import type { FunctionNode } from "../../lib/ast"
-import {
-  collectBoundIdentifiers,
-  collectReferencedIdentifiers,
-  getStaticKeyName,
-  isFunctionNode,
-  unwrapExpression,
-} from "../../lib/ast"
+import { getStaticKeyName, isFunctionNode, unwrapExpression } from "../../lib/ast"
 import {
   classifyHookCall,
   getHookCallName,
@@ -16,6 +10,7 @@ import {
   isModelGroupKey,
   isReactComponentFunction,
 } from "../../lib/react"
+import { findSectionViolation } from "../../lib/section-order"
 
 const SECTION_RANK = {
   model: 0,
@@ -41,14 +36,6 @@ const SECTION_LABEL: Record<OrderedSection, string> = {
   derived: "derived value",
   handler: "handler/helper",
   effect: "effect",
-}
-
-interface ClassifiedStatement {
-  stmt: ESTree.Statement
-  section: OrderedSection | null
-  rank: number | null
-  bounds: Set<string>
-  refs: Set<string>
 }
 
 const isModelDestructuringDeclarator = (decl: ESTree.VariableDeclarator): boolean => {
@@ -110,40 +97,6 @@ const classifyStatement = (stmt: ESTree.Statement): OrderedSection | null => {
   return null
 }
 
-const dependsOnIndex = (
-  items: ClassifiedStatement[],
-  laterIndex: number,
-  earlierIndex: number,
-): boolean => {
-  const visited = new Set<number>()
-  const queue: number[] = [laterIndex]
-
-  while (queue.length > 0) {
-    const currentIndex = queue.pop()
-    if (currentIndex === undefined) continue
-    const current = items[currentIndex]
-
-    for (let i = currentIndex - 1; i >= earlierIndex; i -= 1) {
-      if (visited.has(i)) continue
-      const candidate = items[i]
-      let hasEdge = false
-      for (const bound of candidate.bounds) {
-        if (current.refs.has(bound)) {
-          hasEdge = true
-          break
-        }
-      }
-      if (hasEdge) {
-        if (i === earlierIndex) return true
-        visited.add(i)
-        queue.push(i)
-      }
-    }
-  }
-
-  return false
-}
-
 export const hookSectionOrderRule = defineRule({
   meta: {
     type: "suggestion",
@@ -162,72 +115,21 @@ export const hookSectionOrderRule = defineRule({
       const isTarget = isHookName(name) || isReactComponentFunction(fn, name)
       if (!isTarget) return
 
-      const statements = fn.body.body
-      const classified: ClassifiedStatement[] = statements.map((stmt: ESTree.Statement) => {
-        const section = classifyStatement(stmt)
-        const bounds = new Set<string>()
-        let refs = new Set<string>()
-
-        if (stmt.type === "VariableDeclaration") {
-          for (const decl of stmt.declarations) {
-            for (const bound of collectBoundIdentifiers(decl.id)) {
-              bounds.add(bound)
-            }
-            if (decl.init) {
-              for (const ref of collectReferencedIdentifiers(decl.init)) {
-                refs.add(ref)
-              }
-            }
-          }
-        } else if (stmt.type === "FunctionDeclaration" && stmt.id) {
-          bounds.add(stmt.id.name)
-          refs = collectReferencedIdentifiers(stmt.body)
-        } else {
-          refs = collectReferencedIdentifiers(stmt)
-        }
-
-        return {
-          stmt,
-          section,
-          rank: section ? SECTION_RANK[section] : null,
-          bounds,
-          refs,
-        }
+      const violation = findSectionViolation(
+        context.sourceCode,
+        fn.body.body,
+        SECTION_RANK,
+        classifyStatement,
+      )
+      if (!violation) return
+      context.report({
+        node: violation.node,
+        messageId: "invalidSectionOrder",
+        data: {
+          current: SECTION_LABEL[violation.current],
+          previous: SECTION_LABEL[violation.previous],
+        },
       })
-
-      let maxRank = -1
-      let maxSection: OrderedSection | null = null
-      let maxIndex = -1
-
-      for (let i = 0; i < classified.length; i += 1) {
-        const item = classified[i]
-        if (item.stmt.type === "ReturnStatement") break
-        if (item.rank === null || item.section === null) continue
-
-        if (item.rank < maxRank && maxSection !== null) {
-          // WHY: moving a dependency before its first use is allowed when a later statement depends on it
-          const justifiedByDependency = maxIndex >= 0 && dependsOnIndex(classified, i, maxIndex)
-
-          if (!justifiedByDependency) {
-            context.report({
-              node: item.stmt,
-              messageId: "invalidSectionOrder",
-              data: {
-                current: SECTION_LABEL[item.section],
-                previous: SECTION_LABEL[maxSection],
-              },
-            })
-            return
-          }
-          continue
-        }
-
-        if (item.rank > maxRank) {
-          maxRank = item.rank
-          maxSection = item.section
-          maxIndex = i
-        }
-      }
     }
 
     return {

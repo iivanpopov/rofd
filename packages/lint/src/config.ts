@@ -105,6 +105,11 @@ const buildRules = (options: RofdLintOptions): DummyRuleMap => {
     Object.assign(rules, REACT_RULES)
   }
 
+  if (sveltekit) {
+    rules["rofd/svelte-props-type"] = "error"
+    rules["rofd/svelte-script-order"] = "error"
+  }
+
   if (options.rules) {
     Object.assign(rules, options.rules)
   }

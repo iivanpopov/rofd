@@ -31,3 +31,13 @@ it("Should reject combining sveltekit with react or tanstackRouter", () => {
   expect(() => rofd({ sveltekit: true, react: true })).toThrow(/sveltekit/)
   expect(() => rofd({ sveltekit: true, tanstackRouter: true })).toThrow(/sveltekit/)
 })
+
+it("Should enable Svelte script rules only for SvelteKit and respect overrides", () => {
+  const kit = rofd({ sveltekit: true })
+  for (const rule of ["rofd/svelte-props-type", "rofd/svelte-script-order"]) {
+    expect(kit.rules?.[rule]).toBe("error")
+    expect(rofd().rules?.[rule]).toBeUndefined()
+    expect(rofd({ react: true }).rules?.[rule]).toBeUndefined()
+    expect(rofd({ sveltekit: true, rules: { [rule]: "off" } }).rules?.[rule]).toBe("off")
+  }
+})

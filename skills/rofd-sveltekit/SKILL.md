@@ -1,13 +1,13 @@
 ---
 name: rofd-sveltekit
-description: SvelteKit in ROFD. Use for package imports, Svelte component APIs, reactive classes, layout state, route data, form submissions and static SPAs.
+description: SvelteKit in ROFD. Use for package imports, component props, script order, scoped styles, reactive classes, layout state, route data, form submissions and static SPAs.
 ---
 
 # ROFD for SvelteKit
 
-Target the latest stable SvelteKit 3 and Svelte 5. Use `rofd` for placement and module boundaries.
+Target the latest stable SvelteKit 3 and Svelte 5. Use `rofd` for placement, module boundaries and object destructuring.
 
-- For component composition, reactive classes, context or dialogs, read [COMPONENTS.md](COMPONENTS.md).
+- For component props, script order, scoped styles, composition, reactive classes, context or dialogs, read [COMPONENTS.md](COMPONENTS.md).
 - For loads, auth, submissions, cache invalidation or server boundaries, read [ROUTING.md](ROUTING.md).
 - For scoped class names and state attributes, use `rofd-styles`.
 
